@@ -73,8 +73,8 @@ export function ribbons(scene) {
   const bands = [sash(true), sash(false)]
   const corners = []
   const layouts = [
-    [[-8.8,5.08],[-6.28,5.68],[-5.19,6.25],[-4.51,7.06],[-4.25,8.55]],
-    [[2.42,8.48],[4.92,7.62],[5.81,7.34],[6.4,5.47],[8.85,4.47]],
+    [[-8.8,4.89],[-6.28,5.33],[-5.19,5.77],[-4.51,6.43],[-3.46,8.75]],
+    [[2.32,8.48],[4.07,6.83],[5.28,5.78],[6.4,5.47],[8.85,4.47]],
     [[-8.55,2.62],[-7.08,1.36],[-6.73,.2],[-4.3,-1.17],[-3.26,-2.98]],
     [[2.95,-2.76],[4.18,-1.09],[5.88,-.2],[7.01,.21],[9.5,.32]]
   ]
@@ -92,9 +92,10 @@ export function ribbons(scene) {
       strip.scale.x = T.MathUtils.lerp(1, span/16, progress)
     })
     corners.forEach((strip,i) => {
-      strip.scale.x = span / 16 * (1.25 - progress * .25)
-      strip.scale.y = 1.3 - progress*.3
-      strip.position.y = -.8*(1-progress) + Math.sin(time*.55 + i)*.14
+      strip.visible = progress > 0 && span >= 11
+      strip.scale.x = span / 16
+      strip.position.x = (i % 2 ? 1 : -1) * span * .45 * (1-progress)
+      strip.position.y = Math.sin(time*.55 + i)*.10
       strip.rotation.z = Math.sin(time*.3 + i)*.025
     })
   }

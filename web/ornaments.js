@@ -36,7 +36,14 @@ function parcel(paper, trim) {
     }
   }
   box(.18,.17,.19,.99,trim)
-  return mergeGeometries(parts)
+  const wrap = mergeGeometries(parts)
+  const { position, color } = wrap.attributes
+  for (let i=0; i<position.count; i++) {
+    const y = position.getY(i)
+    const shade = .42 + Math.min(.49, y*.62) - .23*Math.exp(-Math.abs(y-.68)*38)
+    color.setXYZ(i,color.getX(i)*shade,color.getY(i)*shade,color.getZ(i)*shade)
+  }
+  return wrap
 }
 
 function ball(color) {
@@ -113,7 +120,7 @@ export function decorations(scene) {
       const index = objects.length
       const phi = i*2.4 + size*72
       const y = .57 + (i + rand()*.48)/count * 5.31
-      const r = crownRadius(y) + .02 + rand()*.14
+      const r = crownRadius(y) + .012 + rand()*.072
       const a = index * 2.4
       const ring = .68 + rand()*.31
       const x = Math.cos(a) * ring
@@ -138,10 +145,31 @@ export function decorations(scene) {
   ]
   const gifts = layout.map(([paper,trim,size,x,z,fx,fy,fz]) => ({
     mesh:new T.Mesh(parcel(paper, trim),new T.MeshStandardMaterial({
-      metalness:.26, roughness:.39, side:T.DoubleSide, vertexColors:true
+      metalness:.29, roughness:.44, side:T.DoubleSide, vertexColors:true, envMapIntensity:.42
     })), size,x,z,fx,fy,fz
   }))
   scene.add(...gifts.map(g=>g.mesh))
+  const shadow = new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),
+    new T.ShaderMaterial({
+      transparent:true, depthWrite:false, uniforms: { opacity:{ value:1 } },
+      vertexShader:`
+        varying vec2 v;
+        void main() {
+          v = uv-.5;
+          gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position,1.);
+        }`,
+      fragmentShader:`
+        varying vec2 v;
+        uniform float opacity;
+        void main() {
+          float d = length(max(abs(v)-.14,0.));
+          gl_FragColor = vec4(.015,.08,.067,opacity*.85*exp(-55.*d*d));
+        }`
+    }),gifts.length)
+  shadow.frustumCulled = false
+  shadow.layers.set(1)
+  shadow.renderOrder = 6
+  scene.add(shadow)
   const pose = new T.Object3D()
   const mix = T.MathUtils.lerp
   return (spread,time,span,angle) => {
@@ -161,11 +189,19 @@ export function decorations(scene) {
       mesh.setMatrixAt(i,pose.matrix)
     }
     for (const o of objects) if (o.i === 0) o.mesh.instanceMatrix.needsUpdate = true
+    shadow.material.uniforms.opacity.value = 1-spread
     gifts.forEach(({mesh,size,x,z,fx,fy,fz},i)=>{
       const wave = Math.sin(time*.83 + i*1.79)
-      mesh.position.set(mix(x,fx*edge*(1-fz/23.5),spread),spread*(fy+.12*wave),mix(z,fz,spread))
+      const base = Math.min(1,span/8)
+      mesh.position.set(mix(x*base,fx*edge*(1-fz/23.5),spread),spread*(fy+.12*wave),mix(z,fz,spread))
       mesh.scale.setScalar(size*mix(Math.min(1,span/8),scale,spread))
       mesh.rotation.set(-.24*spread,Math.sin(i*13.75+4)*.55+.26*wave*spread,.15*wave*spread)
+      pose.position.set(x*base,.002,z)
+      pose.rotation.set(0,mesh.rotation.y,0)
+      pose.scale.setScalar(2.5*size*base)
+      pose.updateMatrix()
+      shadow.setMatrixAt(i,pose.matrix)
     })
+    shadow.instanceMatrix.needsUpdate = true
   }
 }
