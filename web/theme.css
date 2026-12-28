@@ -85,6 +85,32 @@ button:focus-visible { outline: 2px solid #ffe0a1; outline-offset: 3px }
 button:active { transform: scale(.94) }
 .clean header { transform: translateY(-12px); opacity: 0 }
 .clean nav { pointer-events: none }
+#dock {
+  position: fixed;
+  inset: auto 0 max(3.6vh,env(safe-area-inset-bottom)) 0;
+  width: fit-content;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 44px;
+  background: #071b29da;
+  border: 1px solid #e6d4ad44;
+  box-shadow: 0 5px 24px #011e2261;
+  transition: opacity 240ms, transform 300ms;
+  animation: arrive 340ms ease-out;
+}
+#dock button { height: 44px; min-width: 44px; border: 0; background: transparent }
+#dock #expand {
+  background: linear-gradient(115deg,#fff0d2,#eabf7e);
+  color: #432f1b;
+  padding: 0 24px;
+  letter-spacing: .06em;
+  font-weight: 500;
+}
+#right svg { transform: rotate(180deg) }
+.clean #dock { pointer-events: none; transform: translateY(12px); opacity: 0 }
 #error { position: fixed; inset: 45% 12% auto; text-align: center }
 @keyframes arrive {
   from { opacity: 0; transform: scale(.98) }

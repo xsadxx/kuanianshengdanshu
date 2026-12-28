@@ -5,12 +5,14 @@ import { lightTree } from './glow.js'
 import { createSnow, winterNight } from './atmosphere.js'
 import { decorations } from './ornaments.js'
 import { ribbons } from './ribbon.js'
+import { memories } from './memories.js'
 
 const ui = id => document.getElementById(id)
 
 async function boot() {
   const canvas = ui('scene')
-  const lake = await new T.TextureLoader().loadAsync('lake.png')
+  const loader = new T.TextureLoader()
+  const [lake, atlas] = await Promise.all(['lake.png','winter.png'].map(path => loader.loadAsync(path)))
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(24, 1, .1, 100)
@@ -35,6 +37,7 @@ async function boot() {
   const reflect = winterNight(scene, camera, time, lake)
   const ornaments = decorations(scene)
   const silk = ribbons(scene)
+  const prints = memories(scene,atlas)
   let dirty = true
   let span
   function resize() {
@@ -53,6 +56,19 @@ async function boot() {
 
   let drag = null
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let expanded = false
+  let progress = 0
+  let turn = 0
+  ui('expand').onclick = () => {
+    expanded = !expanded
+    const button = ui('expand')
+    button.classList.toggle('active',expanded)
+    button.setAttribute('aria-expanded',String(expanded))
+    button.querySelector('span').textContent = expanded ? '聚回圣诞树' : '展开记忆'
+    dirty = true
+  }
+  ui('left').onclick = () => { turn -= Math.PI/4 }
+  ui('right').onclick = () => { turn += Math.PI/4 }
   let paused = reduced.matches
   function setPaused(value) {
     paused = value
@@ -80,16 +96,20 @@ async function boot() {
   function toggleClean() {
     const clean = document.body.classList.toggle('clean')
     document.querySelector('header').inert = clean
+    ui('dock').inert = clean
   }
   ui('hide').onclick = toggleClean
   window.onkeydown = event => {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return
     if (event.code === 'KeyH' || (event.code === 'Escape' && document.body.classList.contains('clean'))) toggleClean()
     if (event.code === 'KeyF' && document.fullscreenEnabled) ui('full').click()
+    if (event.code === 'ArrowLeft') ui('left').click()
+    if (event.code === 'ArrowRight') ui('right').click()
   }
   canvas.onpointerdown = event => {
     if (!event.isPrimary || event.button !== 0) return
     canvas.setPointerCapture(event.pointerId)
+    turn = 0
     drag = { x: event.clientX, angle: tree.rotation.y }
   }
   canvas.onpointermove = event => {
@@ -107,13 +127,28 @@ async function boot() {
   function render(now) {
     const dt = Math.min((now - last) / 1000, .08)
     last = now
-    if (!dirty && (paused || document.hidden)) return
+    if (document.hidden) return
+    const target = Number(expanded)
+    if (!dirty && paused && target === progress && !turn) return
+    if (target !== progress) {
+      const step = reduced.matches ? 1 : dt / .39
+      progress = T.MathUtils.clamp(progress + (expanded ? step : -step), 0, 1)
+      dirty = true
+    }
+    if (turn) {
+      const step = reduced.matches || Math.abs(turn) < .002 ? turn : turn*(1-Math.exp(-20*dt))
+      tree.rotation.y += step
+      turn -= step
+      dirty = true
+    }
     if (!paused) {
       time.value += dt
       if (!drag) tree.rotation.y += dt * .076
     }
-    ornaments(0,time.value,span,tree.rotation.y)
-    silk(0,time.value,span,tree.rotation.y)
+    const spread = T.MathUtils.smoothstep(progress,0,1)
+    ornaments(spread,time.value,span,tree.rotation.y)
+    silk(spread,time.value,span,tree.rotation.y)
+    prints(spread,time.value,span)
     if (dirty || now >= nextMirror) {
       reflect(renderer)
       nextMirror = now + 1000/24
