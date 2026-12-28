@@ -54,9 +54,9 @@ export function crownStar() {
   const star = new T.Group()
   const outline = new T.Shape()
   const points = []
-  for (let i = 0; i < 10; i++) {
-    const a = Math.PI / 2 + i * Math.PI / 5
-    const r = i % 2 === 0 ? .345 : .165
+  for (let i = 0; i < 16; i++) {
+    const a = Math.PI / 2 + i * Math.PI / 8
+    const r = i % 2 ? .113 : i % 4 ? .247 : i % 8 ? .358 : .419
     const v = new T.Vector2(Math.cos(a) * r, Math.sin(a) * r)
     points.push(v)
     if (i === 0) outline.moveTo(v.x, v.y)
@@ -69,8 +69,8 @@ export function crownStar() {
   edge.center()
   star.add(new T.Mesh(edge, new T.MeshBasicMaterial({ color: 0xffedac })))
   const vertices = [], colors = []
-  for (let i = 0; i < 10; i++) {
-    const a = points[i], b = points[(i+1)%10]
+  for (let i = 0; i < 16; i++) {
+    const a = points[i], b = points[(i+1)%16]
     vertices.push(a.x,a.y,.04, b.x,b.y,.04, 0,0,.18)
     const c = new T.Color(i % 2 ? 0xffba45 : 0xffe894)
     colors.push(c.r,c.g,c.b, c.r,c.g,c.b, 1,.93,.56)
@@ -79,19 +79,20 @@ export function crownStar() {
   facets.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
   facets.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   star.add(new T.Mesh(facets, new T.MeshBasicMaterial({ vertexColors: true })))
-  star.position.y = 6.61
+  star.add(new T.Mesh(new T.TorusGeometry(.259,.009,6,96), new T.MeshBasicMaterial({color:0xffcf65})))
+  star.position.y = 6.66
   return star
 }
 
 export function lightTree(tree, lamps, time) {
-  tree.add(glints(lamps, time, .54, 1.02))
+  tree.add(glints(lamps, time, .386, .94))
   const path = [], pearls = []
   // Thin gold wire, uneven scallops and individually flickering bulbs.
   for (let i = 0; i <= 640; i++) {
     const u = i / 640
-    const a = tau * (u * 4.7 + .21)
-    const y = 6.04 - 5.56 * u + .095 * Math.cos(3 * a) - .09 * Math.sin(a)
-    const radius = crownRadius(y) + .125 + .07 * Math.sin(a * 4.1)
+    const a = tau * (u * 4.3 + .21)
+    const y = 5.87 - 5.05 * u + (.085 + .178*u) * Math.cos(5 * a)
+    const radius = crownRadius(y) + .129 + .052 * Math.sin(a * 4.1)
     const p = new T.Vector3(Math.sin(a) * radius, y, Math.cos(a) * radius)
     path.push(p)
     if (i % 4 === 0) pearls.push(p)
@@ -99,9 +100,10 @@ export function lightTree(tree, lamps, time) {
   const curve = new T.CatmullRomCurve3(path)
   const wire = new T.Mesh(new T.TubeGeometry(curve, 720, .009, 5, false),
     new T.MeshBasicMaterial({ color: 0xffdc8a }))
-  tree.add(wire, glints(curve.getSpacedPoints(330), time, .25, .41), glints(pearls, time, .72, .72))
+  tree.add(wire, glints(curve.getSpacedPoints(330), time, .17, .37), glints(pearls, time, .52, .79))
   const star = crownStar()
-  const halo = glints([new T.Vector3(0, 0, -.05)], time, 4.8, .88)
-  star.add(halo)
+  const halo = glints([new T.Vector3(0, 0, -.05)], time, 3.3, .92)
+  const pin = glints([new T.Vector3(0, 0, .2)], time, .86, .85)
+  star.add(halo,pin)
   return star
 }

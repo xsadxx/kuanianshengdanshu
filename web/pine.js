@@ -30,8 +30,8 @@ function shootGeometry() {
     const dx = x * length * (1 - .48 * t)
     const hx = .15 * t * t
     const bright = .42 + .6 * rand() + .3 * y + .2 * t
-    const ice = y > -.1 && rand() < .12
-    tint.setHex(ice ? 0xd3ecdb : (rand() > .55 ? 0x54a17a : 0x328968))
+    const ice = y > -.17 && rand() < .32
+    tint.setHex(ice ? 0xddeeff : (rand() > .55 ? 0x31746a : 0x16645e))
     const leaf = (along, side, lit) => vertex(
       dx * along - width * y * side, hx + dy * along + width * x * side + .045 * along * along,
       z + (tip - z) * along, tint, bright * lit
