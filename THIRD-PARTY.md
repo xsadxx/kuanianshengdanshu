@@ -28,7 +28,7 @@ SOFTWARE.
 
 运行库及几何体、环境贴图组件来自 [Three.js r180](https://github.com/mrdoob/three.js/tree/r180)，使用 MIT 许可，完整许可见 `node_modules/three/LICENSE`。
 
-`web/winter.png` 是为本地预览生成的 12 张冬日示例图，未使用用户的私人照片。
+`web/winter.png` 是为本地预览生成的 12 张冬日示例图，`web/lake.png` 为生成的湖畔远景。未使用用户的私人照片。
 
 界面 SVG 图标来自 [Lucide](https://github.com/lucide-icons/lucide)，保留其许可声明。
 

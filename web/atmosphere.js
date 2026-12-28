@@ -3,15 +3,15 @@ import { glints } from './glow.js'
 
 // A camera reflected across y=0 sees the underside of the tree. Sample its
 // smaller mip levels for a soft reflection on the ice, sharper near contact.
-export function winterNight(scene, camera, time) {
-  const reflection = new T.WebGLRenderTarget(512, 288, {
+export function winterNight(scene, camera, time, landscape) {
+  const reflection = new T.WebGLRenderTarget(768, 432, {
     generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter
   })
   const mirror = new T.PerspectiveCamera()
   const frame = new T.Vector4()
   const sky = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
     depthWrite: false, depthTest: false,
-    uniforms: { image: { value: reflection.texture }, frame: { value: frame }, time },
+    uniforms: { image: { value: reflection.texture }, lake: { value: landscape }, frame: { value: frame }, time },
     vertexShader: `
       varying vec2 screen;
       void main() {
@@ -19,7 +19,7 @@ export function winterNight(scene, camera, time) {
         gl_Position = vec4(position.xy, 1., 1.);
       }`,
     fragmentShader: `
-      uniform sampler2D image;
+      uniform sampler2D image, lake;
       uniform vec4 frame;
       uniform float time;
       varying vec2 screen;
@@ -30,10 +30,15 @@ export function winterNight(scene, camera, time) {
       }
       void main() {
         vec2 p = (screen - .5) * frame.xy;
-        vec3 sky = mix(vec3(.023,.115,.133), vec3(.068,.306,.282),
-                       smoothstep(0., 1., .93 - .115*p.y + .04*p.x));
-        float mist = exp(-.037 * (p.x*p.x + pow(abs(p.y - .25),2.)));
-        sky += vec3(.145,.141,.081) * mist;
+        float aspect = frame.x/frame.y;
+        vec2 view = screen;
+        view.x = .5 + (view.x-.5)*min(1.,aspect/1.32);
+        view.y = .28 + (view.y-.28)*min(1.,1.77778/aspect);
+        vec3 sky = texture2D(lake,view).rgb * vec3(.92,.81,.83);
+        float aurora = smoothstep(.53,.94,view.y) * (.5+.5*sin(view.x*14.+time*.26));
+        sky += vec3(.01,.12,.085)*aurora*sky.g;
+        vec2 cabin = (view-vec2(.136,.326))*vec2(1.78,1.);
+        sky += vec3(.28,.124,.025)*exp(-52.*length(cabin))*(.92+.08*sin(time*1.4));
         vec2 star = p - vec2(0., 6.61 - frame.z);
         sky += vec3(.49,.265,.045) * exp(-1.55 * length(star));
         sky += vec3(.18,.11,.045) * exp(-.48 * length(star));
@@ -43,17 +48,18 @@ export function winterNight(scene, camera, time) {
           float r = length(floorPos);
           float haze = exp(-.016 * r*r);
           float grains = hash(floorPos*140.);
-          float ripple = sin(floorPos.y * 30. + time * .47 + 2.*sin(floorPos.x*1.6));
+          float ripple = sin(floorPos.y * 40. + time * .47 + 2.*sin(floorPos.x*1.6));
           vec2 uv = vec2(screen.x,1.-screen.y);
-          uv.y += .0013 * ripple + .002 * (grains - .5);
-          vec3 reflection = textureLod(image, uv, clamp(1.35 + floorPos.y * .4, .5, 4.)).rgb;
-          vec3 ice = vec3(.035,.155,.161) + vec3(.27,.27,.176)*haze;
-          ice += (.018 * grains + .006 * ripple) * haze;
-          ice += pow(reflection,vec3(.52)) * .55 * smoothstep(-1.5,1.,floorPos.y);
+          uv += vec2(.006,.003) * (ripple + 1.6 * (grains - .5));
+          vec3 reflection = textureLod(image, uv, clamp(.5 + floorPos.y * .27, .5, 2.6)).rgb;
+          vec3 ice = sky + vec3(.07,.055,.02)*haze;
+          ice += (.014 * grains + .005 * ripple) * haze;
+          ice += pow(reflection,vec3(.68)) * .39 * smoothstep(-.5,1.4,floorPos.y)
+               * (1.-smoothstep(3.4,8.,r));
           float ring = abs(r - 4.5);
-          ice += vec3(.60,.86,.75) * (.28*exp(-ring*3.)+.65*exp(-ring*25.)) * (.8+.2*grains);
-          ice += vec3(.35,.45,.36) * exp(-abs(r-4.37)*55.);
-          ice += vec3(.15,.108,.03) * exp(-abs(r-2.7)*1.2);
+          ice += vec3(.62,.84,.72) * (.25*exp(-ring*3.)+.56*exp(-ring*25.)) * (.8+.2*grains);
+          ice += vec3(.27,.39,.31) * exp(-abs(r-4.37)*55.);
+          ice += vec3(.13,.085,.03) * exp(-abs(r-2.7)*1.2);
           ice *= 1. - .54 * exp(-.30*r*r);
           sky = mix(sky,ice,smoothstep(-9.,-2.,floorPos.y));
         }
@@ -81,8 +87,8 @@ export function winterNight(scene, camera, time) {
     mirror.position.y = -camera.position.y
     const height = 2 * camera.position.z / camera.projectionMatrix.elements[5]
     frame.set(height * camera.aspect, height, camera.position.y, camera.position.z)
-    if (reflection.width !== Math.round(288 * camera.aspect)) {
-      reflection.setSize(Math.round(288 * camera.aspect), 288)
+    if (reflection.width !== Math.round(432 * camera.aspect)) {
+      reflection.setSize(Math.round(432 * camera.aspect), 432)
     }
     renderer.setRenderTarget(reflection)
     renderer.render(scene, mirror)

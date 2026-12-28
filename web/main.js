@@ -3,11 +3,14 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { createPine } from './pine.js'
 import { lightTree } from './glow.js'
 import { createSnow, winterNight } from './atmosphere.js'
+import { decorations } from './ornaments.js'
+import { ribbons } from './ribbon.js'
 
 const ui = id => document.getElementById(id)
 
-function boot() {
+async function boot() {
   const canvas = ui('scene')
+  const lake = await new T.TextureLoader().loadAsync('lake.png')
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(24, 1, .1, 100)
@@ -29,12 +32,16 @@ function boot() {
   const star = lightTree(tree, lamps, time)
   const snow = createSnow(time)
   scene.add(tree, star, snow)
-  const reflect = winterNight(scene, camera, time)
+  const reflect = winterNight(scene, camera, time, lake)
+  const ornaments = decorations(scene)
+  const silk = ribbons(scene)
   let dirty = true
+  let span
   function resize() {
     const { clientWidth: width, clientHeight: height } = canvas
     camera.aspect = width / height
     const viewHeight = Math.max(10, 6.4 / camera.aspect)
+    span = viewHeight * camera.aspect
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(viewHeight / (2 * camera.position.z)))
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(4000000 / (width * height))))
@@ -105,6 +112,8 @@ function boot() {
       time.value += dt
       if (!drag) tree.rotation.y += dt * .076
     }
+    ornaments(0,time.value,span,tree.rotation.y)
+    silk(0,time.value,span,tree.rotation.y)
     if (dirty || now >= nextMirror) {
       reflect(renderer)
       nextMirror = now + 1000/24
@@ -116,10 +125,8 @@ function boot() {
   renderer.setAnimationLoop(render)
 }
 
-try {
-  boot()
-} catch (error) {
+boot().catch(error => {
   ui('error').textContent = '无法初始化三维场景，请检查浏览器是否开启硬件加速。'
   ui('error').hidden = false
   throw error
-}
+})

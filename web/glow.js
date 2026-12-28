@@ -99,7 +99,7 @@ export function lightTree(tree, lamps, time) {
   const curve = new T.CatmullRomCurve3(path)
   const wire = new T.Mesh(new T.TubeGeometry(curve, 720, .009, 5, false),
     new T.MeshBasicMaterial({ color: 0xffdc8a }))
-  tree.add(wire, glints(path, time, .22, .62), glints(pearls, time, .83, .93))
+  tree.add(wire, glints(curve.getSpacedPoints(330), time, .25, .41), glints(pearls, time, .72, .72))
   const star = crownStar()
   const halo = glints([new T.Vector3(0, 0, -.05)], time, 4.8, .88)
   star.add(halo)
