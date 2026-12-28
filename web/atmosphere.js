@@ -1,100 +1,80 @@
 import * as T from 'three'
-import { glints } from './glow.js'
+import { centerY,radius,sill } from './globe.js'
 
-// A camera reflected across y=0 sees the underside of the tree. Sample its
-// smaller mip levels for a soft reflection on the ice, sharper near contact.
-export function winterNight(scene, camera, time, landscape) {
-  const reflection = new T.WebGLRenderTarget(768, 432, {
-    generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter
-  })
-  const mirror = new T.PerspectiveCamera()
-  const frame = new T.Vector4()
-  const sky = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
-    depthWrite: false, depthTest: false,
-    uniforms: { image: { value: reflection.texture }, lake: { value: landscape }, frame: { value: frame }, time },
-    vertexShader: `
-      varying vec2 screen;
+export function landscape(map,aspect) {
+  const sky = new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+    uniforms:{ lake:{value:map}, aspect },
+    depthWrite:false, depthTest:false,
+    vertexShader:`
+      varying vec2 v;
       void main() {
-        screen = uv;
-        gl_Position = vec4(position.xy, 1., 1.);
+        v=uv;
+        gl_Position=vec4(position.xy,1.,1.);
       }`,
-    fragmentShader: `
-      uniform sampler2D image, lake;
-      uniform vec4 frame;
-      uniform float time;
-      varying vec2 screen;
-      float hash(vec2 p) {
-        vec3 p3 = fract(vec3(p.xyx) * .1031);
-        p3 += dot(p3, p3.yzx + 33.33);
-        return fract((p3.x + p3.y) * p3.z);
-      }
+    fragmentShader:`
+      uniform sampler2D lake;
+      uniform float aspect;
+      varying vec2 v;
       void main() {
-        vec2 p = (screen - .5) * frame.xy;
-        float aspect = frame.x/frame.y;
-        vec2 view = screen;
-        view.x = .5 + (view.x-.5)*min(1.,aspect/1.32);
-        view.y = .28 + (view.y-.28)*min(1.,1.77778/aspect);
-        vec3 sky = texture2D(lake,view).rgb * vec3(.92,.81,.83);
-        float aurora = smoothstep(.53,.94,view.y) * (.5+.5*sin(view.x*14.+time*.26));
-        sky += vec3(.01,.12,.085)*aurora*sky.g;
-        vec2 cabin = (view-vec2(.136,.326))*vec2(1.78,1.);
-        sky += vec3(.28,.124,.025)*exp(-52.*length(cabin))*(.92+.08*sin(time*1.4));
-        vec2 star = p - vec2(0., 6.61 - frame.z);
-        sky += vec3(.49,.265,.045) * exp(-1.55 * length(star));
-        sky += vec3(.18,.11,.045) * exp(-.48 * length(star));
-        if (p.y < -.2) {
-          float depth = frame.z / -p.y;
-          vec2 floorPos = vec2(p.x * depth, (1. - depth) * frame.w);
-          float r = length(floorPos);
-          float haze = exp(-.016 * r*r);
-          float grains = hash(floorPos*140.);
-          float ripple = sin(floorPos.y * 40. + time * .47 + 2.*sin(floorPos.x*1.6));
-          vec2 uv = vec2(screen.x,1.-screen.y);
-          uv += vec2(.006,.003) * (ripple + 1.6 * (grains - .5));
-          vec3 reflection = textureLod(image, uv, clamp(.5 + floorPos.y * .27, .5, 2.6)).rgb;
-          vec3 ice = sky + vec3(.07,.055,.02)*haze;
-          ice += (.014 * grains + .005 * ripple) * haze;
-          ice += pow(reflection,vec3(.68)) * .39 * smoothstep(-.5,1.4,floorPos.y)
-               * (1.-smoothstep(3.4,8.,r));
-          float ring = abs(r - 4.5);
-          ice += vec3(.62,.84,.72) * (.25*exp(-ring*3.)+.56*exp(-ring*25.)) * (.8+.2*grains);
-          ice += vec3(.27,.39,.31) * exp(-abs(r-4.37)*55.);
-          ice += vec3(.13,.085,.03) * exp(-abs(r-2.7)*1.2);
-          ice *= 1. - .54 * exp(-.30*r*r);
-          sky = mix(sky,ice,smoothstep(-9.,-2.,floorPos.y));
-        }
-        sky *= 1. - .32*smoothstep(.2,.78,length(screen-.5));
-        sky += (hash(gl_FragCoord.xy) - .5) / 120.;
-        gl_FragColor = vec4(sky,1.);
+        vec2 uv=v;
+        uv.x=.5+(v.x-.5)*min(1.,aspect/1.76);
+        uv.y=.23+(v.y-.23)*min(1.,1.776/aspect);
+        vec3 color=texture2D(lake,uv).rgb;
+        float vignette=1.-.41*smoothstep(.28,.75,length(v-.5));
+        float mist=exp(-length((v-vec2(.5,.5))*vec2(aspect,1.))*4.);
+        color*=vignette*vec3(.87,.91,.99);
+        color+=vec3(.16,.215,.28)*mist;
+        gl_FragColor=vec4(color,1.);
       }`
   }))
-  sky.frustumCulled = false
-  sky.renderOrder = -100
-  sky.layers.set(1)
-  camera.layers.enable(1)
-  scene.add(sky)
-  const dust = []
+  sky.renderOrder=-100
+  sky.frustumCulled=false
+  return sky
+}
+
+// Confine the little glass flecks to the sphere, including the curve
+// below its equator. Fade each flake just before it reaches the snow.
+export function globeSnow(time,opacity) {
+  const pts = []
   const rand = T.MathUtils.seededRandom
-  for (let i = 0; i < 2600; i++) {
-    const a = rand() * 2 * Math.PI
-    const r = Math.sqrt(rand()) * (i < 1750 ? 3.02 : 4.47)
-    dust.push(new T.Vector3(Math.sin(a)*r, .014 + .52*rand()**5, Math.cos(a)*r))
+  for (let i=0;i<1240;i++) {
+    const r=(radius-.04)*Math.sqrt(rand()), a=rand()*Math.PI*2
+    pts.push(new T.Vector3(Math.cos(a)*r,rand(),Math.sin(a)*r))
   }
-  scene.add(glints(dust, time, .165, .76))
-  function renderMirror(renderer) {
-    mirror.copy(camera)
-    mirror.layers.set(0)
-    mirror.position.y = -camera.position.y
-    const height = 2 * camera.position.z / camera.projectionMatrix.elements[5]
-    frame.set(height * camera.aspect, height, camera.position.y, camera.position.z)
-    if (reflection.width !== Math.round(432 * camera.aspect)) {
-      reflection.setSize(Math.round(432 * camera.aspect), 432)
-    }
-    renderer.setRenderTarget(reflection)
-    renderer.render(scene, mirror)
-    renderer.setRenderTarget(null)
-  }
-  return renderMirror
+  const height = {value:1}
+  const flakes = new T.Points(new T.BufferGeometry().setFromPoints(pts),new T.ShaderMaterial({
+    uniforms:{time,opacity,height, r:{value:radius-.03}, center:{value:centerY}, floorY:{value:sill+.05}},
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`
+      uniform float time,height,r,center,floorY;
+      varying float amount;
+      void main() {
+        float chord = sqrt(max(.001,r*r-dot(position.xz,position.xz)));
+        float low = max(floorY,center-chord);
+        float high = center+chord;
+        float seed=position.y;
+        float t = fract(seed-time*(.047+.049*fract(seed*150.)));
+        float spin = time*.073 + .074*sin(6.28*seed+time);
+        vec2 xz = mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*position.xz;
+        vec3 p=vec3(xz.x,mix(low,high,t),xz.y);
+        vec4 mv=modelViewMatrix*vec4(p,1.);
+        gl_Position=projectionMatrix*mv;
+        gl_PointSize=max(1.,height*(.0016+.0048*pow(fract(seed*412.),3.)));
+        amount = smoothstep(.0,.115,t)*(1.-smoothstep(.91,1.,t))*(.25+.7*fract(seed*350.));
+      }`,
+    fragmentShader:`
+      uniform float opacity;
+      varying float amount;
+      void main() {
+        float d=length(gl_PointCoord-.5);
+        gl_FragColor=vec4(.87,.93,1.,(1.-smoothstep(.06,.5,d))*amount*opacity);
+      }`
+  }))
+  flakes.frustumCulled=false
+  flakes.renderOrder=6
+  const view=new T.Vector4()
+  flakes.onBeforeRender=renderer=>{ height.value=renderer.getCurrentViewport(view).w }
+  return flakes
 }
 
 function crystalTexture() {
@@ -123,14 +103,14 @@ function crystalTexture() {
   return new T.CanvasTexture(canvas)
 }
 
-export function createSnow(time) {
+export function createSnow(time, opacity) {
   const rand = T.MathUtils.seededRandom
   const positions = [], flakes = []
-  for (let i = 0; i < 1700; i++) {
+  for (let i = 0; i < 550; i++) {
     const z = rand()
     positions.push(2.4 * (rand() - .5), rand(), z)
-    const crystal = i < 70
-    const diameter = crystal ? 9 + 36 * z ** 3 : 1 + 4 * z ** 2 + 10 * z ** 18
+    const crystal = i < 11
+    const diameter = crystal ? 8 + 21 * z ** 3 : 1 + 4 * z ** 2 + 10 * z ** 18
     flakes.push(diameter, crystal ? 1 : 0, rand(), rand() * 6.28)
   }
   const geo = new T.BufferGeometry()
@@ -139,7 +119,7 @@ export function createSnow(time) {
   const height = { value: 1 }
   const snow = new T.Points(geo, new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    uniforms: { time, height, crystal: { value: crystalTexture() } },
+    uniforms: { time, height, opacity, crystal: { value: crystalTexture() } },
     vertexShader: `
       uniform float time, height;
       attribute vec4 flake;
@@ -159,6 +139,7 @@ export function createSnow(time) {
     fragmentShader: `
       varying vec4 v;
       uniform sampler2D crystal;
+      uniform float opacity;
       void main() {
         vec2 p = gl_PointCoord - .5;
         float a;
@@ -168,11 +149,10 @@ export function createSnow(time) {
         } else {
           a = (1.-smoothstep(.08,.5,length(p))) * (1.-.75*smoothstep(.9,1.,v.w));
         }
-        gl_FragColor = vec4(.80,.94,1.,a*v.y);
+        gl_FragColor = vec4(.80,.94,1.,a*v.y*opacity*.67);
       }`
   }))
   snow.frustumCulled = false
-  snow.layers.set(1)
   snow.renderOrder = 10
   const view = new T.Vector4()
   snow.onBeforeRender = renderer => { height.value = renderer.getCurrentViewport(view).w }

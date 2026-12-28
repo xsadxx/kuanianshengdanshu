@@ -1,59 +1,25 @@
 import * as T from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { createPine } from './pine.js'
-import { lightTree } from './glow.js'
-import { createSnow, winterNight } from './atmosphere.js'
-import { decorations } from './ornaments.js'
-import { ribbons } from './ribbon.js'
+import { createStage } from './stage.js'
 import { memories } from './memories.js'
 
 const ui = id => document.getElementById(id)
 
 async function boot() {
   const canvas = ui('scene')
-  const loader = new T.TextureLoader()
-  const [lake, atlas] = await Promise.all(['lake.png','winter.png'].map(path => loader.loadAsync(path)))
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-  const scene = new T.Scene()
-  const camera = new T.PerspectiveCamera(24, 1, .1, 100)
-  camera.position.set(0, 2.97, 23.5)
-  const pmrem = new T.PMREMGenerator(renderer)
-  const room = new RoomEnvironment()
-  scene.environment = pmrem.fromScene(room, .04).texture
-  scene.environmentIntensity = .65
-  pmrem.dispose()
-  room.dispose()
-  const key = new T.DirectionalLight(0xffe1b3, 2.1)
-  key.position.set(-4, 8, 6)
-  const rim = new T.DirectionalLight(0xc5fff7, 2.6)
-  rim.position.set(3, 4, -5)
-  scene.add(key, rim, new T.HemisphereLight(0xfff4de, 0x9fb299, .8))
-
-  const time = { value: 0 }
-  const { tree, lamps } = createPine()
-  const star = lightTree(tree, lamps, time)
-  const snow = createSnow(time)
-  scene.add(tree, star, snow)
-  const reflect = winterNight(scene, camera, time, lake)
-  const ornaments = decorations(scene)
-  const silk = ribbons(scene)
-  const prints = memories(scene,atlas)
+  const stage = await createStage(canvas)
+  const atlas = await new T.TextureLoader().loadAsync('winter.png')
+  const prints = memories(stage.scene,atlas)
   let dirty = true
-  let span
   function resize() {
-    const { clientWidth: width, clientHeight: height } = canvas
-    camera.aspect = width / height
-    const viewHeight = Math.max(10, 6.4 / camera.aspect)
-    span = viewHeight * camera.aspect
-    camera.fov = T.MathUtils.radToDeg(2 * Math.atan(viewHeight / (2 * camera.position.z)))
-    camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(4000000 / (width * height))))
-    renderer.setSize(width, height, false)
+    stage.fit(canvas.clientWidth,canvas.clientHeight,devicePixelRatio)
     dirty = true
   }
   resize()
   window.addEventListener('resize', resize)
-
+  let angle = 0
+  let elapsed = 0
+  let snow = 1
+  let snowfall = 1
   let drag = null
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let expanded = false
@@ -81,8 +47,8 @@ async function boot() {
   reduced.onchange = e => setPaused(e.matches)
   ui('motion').onclick = () => setPaused(!paused)
   ui('snow').onclick = () => {
-    snow.visible = !snow.visible
-    ui('snow').setAttribute('aria-pressed', String(snow.visible))
+    snowfall = 1 - snowfall
+    ui('snow').setAttribute('aria-pressed', String(Boolean(snowfall)))
     dirty = true
   }
   ui('full').hidden = !document.fullscreenEnabled
@@ -110,11 +76,11 @@ async function boot() {
     if (!event.isPrimary || event.button !== 0) return
     canvas.setPointerCapture(event.pointerId)
     turn = 0
-    drag = { x: event.clientX, angle: tree.rotation.y }
+    drag = { x: event.clientX, angle: angle }
   }
   canvas.onpointermove = event => {
     if (!drag || !event.isPrimary) return
-    tree.rotation.y = drag.angle + (event.clientX - drag.x) * 6 / canvas.clientWidth
+    angle = drag.angle + (event.clientX - drag.x) * 6 / canvas.clientWidth
     dirty = true
   }
   canvas.onpointerup = event => {
@@ -123,13 +89,12 @@ async function boot() {
   canvas.onlostpointercapture = () => { drag = null }
 
   let last = performance.now()
-  let nextMirror = 0
   function render(now) {
-    const dt = Math.min((now - last) / 1000, .08)
+    const dt = T.MathUtils.clamp((now - last)/1000,0,.08)
     last = now
     if (document.hidden) return
     const target = Number(expanded)
-    if (!dirty && paused && target === progress && !turn) return
+    if (!dirty && paused && target === progress && !turn && snow === snowfall) return
     if (target !== progress) {
       const step = reduced.matches ? 1 : dt / .39
       progress = T.MathUtils.clamp(progress + (expanded ? step : -step), 0, 1)
@@ -137,27 +102,21 @@ async function boot() {
     }
     if (turn) {
       const step = reduced.matches || Math.abs(turn) < .002 ? turn : turn*(1-Math.exp(-20*dt))
-      tree.rotation.y += step
+      angle += step
       turn -= step
       dirty = true
     }
     if (!paused) {
-      time.value += dt
-      if (!drag) tree.rotation.y += dt * .076
+      elapsed += dt
     }
-    const spread = T.MathUtils.smoothstep(progress,0,1)
-    ornaments(spread,time.value,span,tree.rotation.y)
-    silk(spread,time.value,span,tree.rotation.y)
-    prints(spread,time.value,span)
-    if (dirty || now >= nextMirror) {
-      reflect(renderer)
-      nextMirror = now + 1000/24
-    }
-    renderer.render(scene, camera)
+    const step = reduced.matches ? 1 : dt/.2
+    snow = T.MathUtils.clamp(snow + (snowfall ? step : -step),0,1)
+    prints(T.MathUtils.smoothstep(progress,0,1),elapsed,stage.span)
+    stage.draw(elapsed,angle,snow)
     dirty = false
   }
   render(last)
-  renderer.setAnimationLoop(render)
+  stage.renderer.setAnimationLoop(render)
 }
 
 boot().catch(error => {

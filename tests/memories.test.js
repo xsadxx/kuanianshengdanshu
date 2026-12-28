@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Scene, Texture } from 'three'
 import { memories } from '../web/memories.js'
-import { decorations } from '../web/ornaments.js'
 
 test('each print shows one distinct tile with no sampling across tile edges', () => {
   const scene = new Scene()
@@ -32,21 +31,6 @@ test('prints stay in frame and clear the tree star on desktop and mobile', () =>
         assert.ok(Math.max(-b.min.x,b.max.x)/(1-b.max.z/23.5) < span/2)
         assert.ok((b.max.y-2.97)/(1-b.max.z/23.5) < 3.1)
       }
-    }
-  }
-})
-
-test('ornament matrices are finite and gift boxes rest on the ice', () => {
-  const scene = new Scene()
-  const update = decorations(scene)
-  update(0,0,16,0)
-  for (const item of scene.children.filter(o=>!o.isInstancedMesh)) {
-    assert.ok(Math.abs(new Box3().setFromObject(item).min.y)<.001)
-  }
-  for (const progress of [0,.5,1]) {
-    update(progress,2,16,1)
-    for (const o of scene.children.filter(o=>o.isInstancedMesh)) {
-      assert.ok(o.instanceMatrix.array.every(Number.isFinite))
     }
   }
 })
