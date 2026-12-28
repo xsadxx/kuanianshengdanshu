@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 export const brass = 0xffba55
 export const enamel = 0x96102a
 export const ink = 0x0b1728
-export const frost = 0xecf2ff
+export const frost = 0xc1d4ef
 export const lamp = 0xffcd6a
 
 const surfaces = {

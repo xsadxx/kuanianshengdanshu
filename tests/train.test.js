@@ -22,3 +22,23 @@ test('mail train carriages stay on the track inside the sphere throughout a circ
     }
   }
 })
+
+test('all model vertices of the moving train clear the cut glass',()=>{
+  const group = new Group()
+  const run = mailTrain(group,{value:0})
+  run()
+  group.updateMatrixWorld(true)
+  const v = new Vector3()
+  const origin = new Vector3(0,centerY,0)
+  let farthest=0
+  group.children[1].traverse(item=>{
+    if (!item.isMesh) return
+    const vertices = item.geometry.attributes.position
+    for(let i=0;i<vertices.count;i++){
+      v.fromBufferAttribute(vertices,i).applyMatrix4(item.matrixWorld)
+      farthest = Math.max(farthest,v.distanceTo(origin))
+    }
+  })
+  // Rotation about the dome's vertical axis preserves the clearance.
+  assert.ok(farthest<radius, 'train radius: '+farthest)
+})

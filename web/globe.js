@@ -150,7 +150,7 @@ export function glassDome(environment) {
 
 export function snowbank() {
   const g = new T.CircleGeometry(rimRadius,160,0,tau).rotateX(-Math.PI/2)
-  const snow = new T.Mesh(g,new T.MeshStandardMaterial({color:0xe1edff,roughness:.97}))
+  const snow = new T.Mesh(g,new T.MeshStandardMaterial({color:0xacc5dd,roughness:.97}))
   snow.position.y = sill + .014
   const cap = new T.Mesh(new T.SphereGeometry(2.2,96,32,0,tau,0,Math.PI/2),snow.material)
   cap.scale.y = .129
