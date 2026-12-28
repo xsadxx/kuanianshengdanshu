@@ -1,0 +1,103 @@
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: #0a3133;
+  color: #fff2d2;
+  font: 14px "Microsoft YaHei", sans-serif;
+  user-select: none;
+  overflow: hidden;
+}
+#scene {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  touch-action: none;
+  cursor: grab;
+  animation: arrive 380ms ease-out;
+}
+#scene:active { cursor: grabbing }
+header {
+  position: fixed;
+  inset: max(24px, 4.1vh) 3.1vw auto;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  pointer-events: none;
+  animation: arrive 340ms ease-out;
+  transition: transform 300ms, opacity 240ms;
+}
+.brand { text-shadow: 0 2px 18px #0b2628a1 }
+h1 {
+  font: 500 clamp(30px, 2.55vw, 56px)/1.23 "STSong", "SimSun", serif;
+  letter-spacing: .17em;
+  margin: 0;
+}
+.brand span {
+  display: block;
+  margin-top: .9em;
+  font: clamp(9px, .76vw, 16px)/1 Georgia, serif;
+  letter-spacing: .29em;
+  color: #e5d5af;
+}
+nav {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  pointer-events: auto;
+}
+button {
+  cursor: pointer;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6em;
+  min-width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid #ffefc526;
+  border-radius: 40px;
+  background: #071e2ac7;
+  color: #f1eddd;
+  font: inherit;
+  transition: transform 150ms ease, opacity 160ms ease;
+}
+button:has(span) { padding: 0 20px }
+button svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.on { position: absolute; opacity: 0; transform: scale(.72) }
+.active .on { position: static; opacity: 1; transform: scale(1) }
+.active .off { position: absolute; opacity: 0; transform: scale(.72) }
+button[aria-pressed=false] { opacity: .58 }
+button:focus-visible { outline: 2px solid #ffe0a1; outline-offset: 3px }
+@media (hover: hover) {
+  button:hover { transform: scale(1.045); background: #0b2330ef }
+}
+button:active { transform: scale(.94) }
+.clean header { transform: translateY(-12px); opacity: 0 }
+.clean nav { pointer-events: none }
+#error { position: fixed; inset: 45% 12% auto; text-align: center }
+@keyframes arrive {
+  from { opacity: 0; transform: scale(.98) }
+  to { opacity: 1; transform: scale(1) }
+}
+@media (max-width: 700px), (pointer: coarse) {
+  button { min-width: 44px; height: 44px }
+  button:has(span) { padding: 0 }
+  nav { gap: 4px }
+  nav span { display: none }
+  header { inset: max(16px,env(safe-area-inset-top)) 4vw auto }
+  h1 { font-size: clamp(19px, 6vw, 30px) }
+  .brand span { font-size: clamp(6px, 1.75vw, 9px) }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important }
+}
