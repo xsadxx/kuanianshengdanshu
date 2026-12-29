@@ -88,8 +88,20 @@
       if(!pixels.some((v,i)=>i%4!==3 && v>180)) throw Error('未读到亮起的场景')
       return pixels
     }
+    function compare(before,after) {
+      let changed=0,peak=0,strong=0
+      for(let i=0;i<before.length;i+=4) {
+        const delta=Math.max(Math.abs(before[i]-after[i]),Math.abs(before[i+1]-after[i+1]),Math.abs(before[i+2]-after[i+2]))
+        if(delta>0) changed++
+        if(delta>1) strong++
+        peak=Math.max(peak,delta)
+      }
+      return changed+' 个像素变化，最大色阶差 '+peak+'，差值大于 1 的有 '+strong+' 个'
+    }
     state.textContent='正在检查画面恢复'
     const before=picture()
+    await frame()
+    const normal=compare(before,picture())
     const event=name=>new Promise(resolve=>canvas.addEventListener(name,resolve,{once:true}))
     const lost=event('webglcontextlost')
     control.loseContext()
@@ -99,12 +111,7 @@
     control.restoreContext()
     await restored
     await frame()
-    const after=picture()
-    let changed=0
-    for(let i=0;i<before.length;i+=4) {
-      if(before[i]!==after[i] || before[i+1]!==after[i+1] || before[i+2]!==after[i+2]) changed++
-    }
-    state.textContent='恢复后有 '+changed+' / '+canvas.width*canvas.height+' 个像素的颜色发生变化'
+    state.textContent='普通重绘有 '+normal+'。恢复后有 '+compare(before,picture())
   }
 
   const shapes=['圣诞树','星光云','花环','爱心']

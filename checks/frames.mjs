@@ -5,7 +5,7 @@ import { winterServer } from '../serve.mjs'
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8')
 const app=winterServer()
 const imports=read('../web/index.html').match(/<script type="importmap">[\s\S]*?<\/script>/)[0]
-const page=read('./frames.html').replace('<!-- modules -->',imports)
+const page=()=>read('./frames.html').replace('<!-- modules -->',imports)
   .replace('<!-- timing -->',read('./timing.js'))
 
 // Exercise the production renderer on a separate origin, without opening a camera
@@ -17,5 +17,5 @@ createServer((request,response)=>{
     'Cache-Control':'no-store',
     'Permissions-Policy':'camera=(), microphone=()',
     'Content-Security-Policy':"connect-src 'self'; frame-ancestors 'none'"
-  }).end(page)
+  }).end(page())
 }).listen(12251,'127.0.0.1',()=>console.log('http://127.0.0.1:12251/'))
