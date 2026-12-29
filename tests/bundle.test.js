@@ -9,7 +9,8 @@ const template=read('outputs/Aurora-Christmas.html').toString()
 test('the portable page carries the sample grid, music, fonts and tracker without external URLs',()=>{
   assert.ok(!/\b(?:src|href)="(?!data:|ms-settings:)/.test(template))
   assert.ok(!template.includes('url(winter.png)'))
-  assert.ok(template.includes('var(--winter)') && template.includes('--winter: url('))
+  assert.ok(!template.includes('var(--winter)'))
+  assert.ok(template.includes(".print, #tiles button:not(.changed)::before { background-image: url('+document.getElementById('atlas').src"))
   for(const file of ['winter.png','winter-lights.mp3','PinyonScript-Regular.ttf']) {
     assert.ok(template.includes(read('web/'+file).toString('base64')),file)
   }
