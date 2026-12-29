@@ -6,10 +6,18 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 const origin = 'http://127.0.0.1:12250'
+const vision = new Map([
+  ['/vision/vision_bundle.mjs', 'vision_bundle.mjs'],
+  ['/vision/vision_wasm_module_internal.js', 'wasm/vision_wasm_module_internal.js'],
+  ['/vision/vision_wasm_module_internal.wasm', 'wasm/vision_wasm_module_internal.wasm']
+])
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.task': 'application/octet-stream',
   '.png': 'image/png',
   '.ttf': 'font/ttf',
   '.svg': 'image/svg+xml'
@@ -23,14 +31,17 @@ export function winterServer() {
     if (!type || !/^\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+$/.test(name)) {
       return res.writeHead(404).end()
     }
-    const dir = name.startsWith('/three/') ? 'node_modules' : 'web'
+    const file = vision.has(name)
+      ? join(root, 'node_modules/@mediapipe/tasks-vision', vision.get(name))
+      : join(root, name.startsWith('/three/') ? 'node_modules' : 'web', name)
     try {
-      const bytes = await readFile(join(root, dir, name))
+      const bytes = await readFile(file)
       res.writeHead(200, {
         'Content-Type': type,
         'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'no-cache',
-        'Permissions-Policy': 'camera=(), microphone=()'
+        'Content-Security-Policy': "connect-src 'self'; worker-src 'self'; frame-ancestors 'none'",
+        'Permissions-Policy': 'camera=(self), microphone=()'
       }).end(bytes)
     } catch (error) {
       if (error.code === 'ENOENT') return res.writeHead(404).end()
