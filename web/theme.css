@@ -287,7 +287,7 @@ article { position: relative }
 }
 #mount.enlarged { cursor: grab }
 #mount.holding { cursor: grabbing }
-.print, #tiles button {
+.print, #tiles button:not(.changed)::before {
   background: url(winter.png) no-repeat;
   background-size: 400% 300%;
 }
@@ -295,6 +295,8 @@ article { position: relative }
 #mount:not(.holding) #photo { transition: transform 180ms ease-out }
 .holly { position: absolute; width: 24%; left: -8%; top: -9%; pointer-events: none }
 .holly.opposite { left: auto; top: auto; bottom: -14%; right: -8%; transform: scaleX(-1) rotate(-7deg) }
+.personal .holly { width: min(20%,12dvh,112px); left: 0; top: 0; transform: translate(-34%,-32%) }
+.personal .holly.opposite { inset: auto 0 0 auto; transform: translate(34%,15%) scaleX(-1) rotate(-7deg) }
 #close {
   position: absolute;
   right: -14px;
@@ -417,11 +419,12 @@ button:active { transform: scale(.92) }
 #total { margin-left: 5px; color: var(--hint); font: 13px Georgia,serif }
 #tiles { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px }
 #editor #tiles button {
+  isolation: isolate;
+  overflow: hidden;
   height: auto;
   min-height: 44px;
   aspect-ratio: 1.38;
   border-radius: 8px;
-  box-shadow: inset 0 0 0 1px #d7edff30, inset 0 -26px 20px -16px #0009;
   align-items: end;
   justify-content: start;
   padding: 0 0 5px 7px;
@@ -429,6 +432,23 @@ button:active { transform: scale(.92) }
   text-shadow: 0 1px 3px #000;
   color: white;
   opacity: 1;
+}
+#tiles button:not(.changed)::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 50% 0 auto;
+  aspect-ratio: 9/8;
+  transform: translateY(-50%);
+  background-position: inherit;
+}
+#tiles button:not(.changed)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #d7edff30, inset 0 -26px 20px -16px #0009;
 }
 #editor #tiles .changed { background-size: cover; box-shadow: inset 0 0 0 2px #f6d390, inset 0 -26px 20px -16px #0009; animation: arrive 180ms ease-out }
 .hint, #result { color: var(--hint); font-size: 12px; line-height: 1.6; margin: 8px 0 0 }
@@ -464,7 +484,7 @@ button:active { transform: scale(.92) }
     transition: opacity 160ms, transform 180ms;
     transform-origin: top right;
   }
-  #more[aria-expanded=false] + #tools { opacity: 0; transform: translateY(-6px) scale(.96); visibility: hidden; pointer-events: none }
+  #more[aria-expanded=false] + #tools { opacity: 0; transform: translateY(-6px) scale(.96); pointer-events: none }
   .signature h1 { font-size: 20px }
   .signature p { font-size: 9px; letter-spacing: .14em }
 }
@@ -489,6 +509,16 @@ button:active { transform: scale(.92) }
   .signature h1 { font-size: 17px; letter-spacing: .08em }
   .signature p { font-size: 8px; letter-spacing: .08em }
   #editor .actions button { gap: 4px; font-size: 13px }
+}
+@media (max-height: 770px) {
+  .edit-top { padding-block: 3px }
+  .edit-body { padding-top: 10px }
+  .words { row-gap: 8px }
+  #editor section { margin-top: 10px; padding-top: 0 }
+  .edit-bottom { padding-block: 3px 12px }
+  .actions { margin-top: 9px }
+  .hint, #result { margin-top: 5px }
+  #editor #tiles button { aspect-ratio: 1.52 }
 }
 @media (pointer: coarse) {
   .words input { font-size: 16px }

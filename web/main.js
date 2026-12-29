@@ -103,12 +103,18 @@ async function boot() {
     dirty=true
   }
   const more=ui('more')
+  const compact=matchMedia('(max-width: 779px)')
   function menu(open) {
     more.setAttribute('aria-expanded',String(open))
     more.classList.toggle('active',open)
+    ui('tools').inert=compact.matches && !open
   }
+  compact.onchange=()=>menu(false)
+  menu(false)
   more.onclick=()=>menu(!more.classList.contains('active'))
-  document.addEventListener('click',e=>{if(!more.contains(e.target)) menu(false)})
+  document.addEventListener('click',e=>{
+    if(more.classList.contains('active') && !more.contains(e.target)) menu(false)
+  })
   ui('hide').onclick=toggleClean
   ui('full').hidden=!document.fullscreenEnabled
   ui('full').onclick=()=>document.fullscreenElement ?

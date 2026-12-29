@@ -28,7 +28,7 @@ export function soundtrack(player,toggle,listen,report) {
     for(const button of [toggle,listen]) button.classList.toggle('active',playing)
     toggle.title=playing ? '暂停音乐' : '播放音乐'
     toggle.setAttribute('aria-label',toggle.title)
-    listen.setAttribute('aria-label',playing ? '暂停音乐' : '试听音乐')
+    listen.setAttribute('aria-label',playing ? '暂停试听' : '试听音乐')
   }
   function play(playing) {
     if(!playing) return player.pause()

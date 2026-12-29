@@ -46,7 +46,7 @@ for(const [key,path] of Object.entries(files)) {
   for(const m of source.matchAll(/from\s*['"]([^'"]+)['"]/g)) if(!files[m[1]]) throw Error(m[1])
   imports[key]='data:application/javascript;base64,'+Buffer.from(source).toString('base64')
 }
-const css=read('web/theme.css').replace('url(winter.png)','none')
+const css=read('web/theme.css').replace('url(winter.png)','var(--winter)')
 const html=read('web/index.html')
   .replace('src="winter-lights.mp3"','src="'+uri('audio/mpeg','web/winter-lights.mp3')+'"')
   .replace('<head>','<head>\n  <meta http-equiv="Content-Security-Policy" content="connect-src data: blob:; worker-src blob:;">')
@@ -56,7 +56,7 @@ const html=read('web/index.html')
   .replace(/<script type="importmap">[\s\S]*?<\/script>/,'<script type="importmap">'+JSON.stringify({imports})+'</script>')
   .replace('<script type="module" src="main.js"></script>',`<script type="module">
     import 'aurora/main.js'
-    document.styleSheets[0].insertRule('#mount .print,#tiles button { background-image: url('+document.querySelector('#atlas').src+') }')
+    document.styleSheets[0].insertRule(':root { --winter: url('+document.getElementById('atlas').src+') }')
   </script>`)
   .replace('<body class="intro">','<body class="intro">\n  <img id="atlas" hidden alt="" src="'+uri('image/png','web/winter.png')+'">')
   .replace('</body>',()=>'<script type="text/plain" id="engine">'+engine+'</script>\n</body>')

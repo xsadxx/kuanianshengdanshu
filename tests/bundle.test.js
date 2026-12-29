@@ -1,0 +1,30 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { embed, defaults } from '../web/keepsake.js'
+
+const read=file=>readFileSync(new URL('../'+file,import.meta.url))
+const template=read('outputs/Aurora-Christmas.html').toString()
+
+test('the portable page carries the sample grid, music, fonts and tracker without external URLs',()=>{
+  assert.ok(!/\b(?:src|href)="(?!data:|ms-settings:)/.test(template))
+  assert.ok(!template.includes('url(winter.png)'))
+  assert.ok(template.includes('var(--winter)') && template.includes('--winter: url('))
+  for(const file of ['winter.png','winter-lights.mp3','PinyonScript-Regular.ttf']) {
+    assert.ok(template.includes(read('web/'+file).toString('base64')),file)
+  }
+  assert.ok(template.includes('id="engine"'))
+  assert.ok(template.includes('id="licenses"'))
+  assert.ok(template.includes('preload="none" loop'))
+  assert.ok(!template.includes('autoplay'))
+})
+
+test('the distributed template accepts one personal edition without duplicating the player',async()=>{
+  const data={...defaults(),title:'冬日</script><b>',greeting:'愿你平安'}
+  const exported=await embed(template,data,'local-test').text()
+  const tag='<script type="application/json" id="keepsake">'
+  assert.equal(exported.split(tag).length,2)
+  assert.equal(exported.split('id="song"').length,2)
+  assert.ok(!exported.includes(data.title))
+  assert.deepEqual(JSON.parse(exported.split(tag)[1].split('</script>')[0]),{id:'local-test',settings:data})
+})
