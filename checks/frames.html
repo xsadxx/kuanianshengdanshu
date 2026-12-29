@@ -29,15 +29,16 @@
     <option value="1080">1920 × 1080</option>
     <option value="1440">2560 × 1440</option>
   </select>
-  <select id="length" aria-label="测试时长">
+  <select id="length" aria-label="验收项目">
     <option value="12">常规检查</option>
     <option value="120">持续切换两分钟</option>
+    <option value="restore">检查画面恢复</option>
   </select>
   <button id="start">开始验收</button>
   <p id="info">实际渲染尺寸与浏览器窗口大小独立</p>
   <p id="state" role="status">请保持此页处于前台，期间不要切换标签页</p>
   <table>
-    <thead><tr><th>场景</th><th>帧数</th><th>FPS</th><th>P95 毫秒</th><th>最长毫秒</th><th>超 50 毫秒</th><th>几何 / 纹理</th></tr></thead>
+    <thead><tr><th>场景</th><th>帧数</th><th>FPS</th><th>P95 毫秒</th><th>最长毫秒</th><th>发生秒数</th><th>超 50 毫秒</th><th>几何 / 纹理</th></tr></thead>
     <tbody id="results"></tbody>
   </table>
 </main>
@@ -67,11 +68,43 @@
       now=next
     } while(now-base<duration*1000)
     const {frames,fps,p95,worst,stalls}=report(intervals)
+    const at=intervals.slice(0,intervals.indexOf(worst)).reduce((sum,n)=>sum+n,0)/1000
     const {geometries,textures}=stage.renderer.info.memory
     const tr=ui('results').insertRow()
-    for(const v of [name,frames,fps.toFixed(1),p95.toFixed(1),worst.toFixed(1),stalls,geometries+' / '+textures]) {
+    for(const v of [name,frames,fps.toFixed(1),p95.toFixed(1),worst.toFixed(1),at.toFixed(2),stalls,geometries+' / '+textures]) {
       tr.insertCell().textContent=v
     }
+  }
+
+  // Compare the same pose on either side of a simulated loss on this canvas alone.
+  // Keep synchronous readback out of the timed runs.
+  async function restore(gl) {
+    const control=gl.getExtension('WEBGL_lose_context')
+    if(!control) throw Error('该浏览器不支持模拟图形上下文丢失')
+    function picture() {
+      stage.draw(finale)
+      const pixels=new Uint8Array(canvas.width*canvas.height*4)
+      gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+      if(!pixels.some((v,i)=>i%4!==3 && v>180)) throw Error('未读到亮起的场景')
+      return pixels
+    }
+    state.textContent='正在检查画面恢复'
+    const before=picture()
+    const event=name=>new Promise(resolve=>canvas.addEventListener(name,resolve,{once:true}))
+    const lost=event('webglcontextlost')
+    control.loseContext()
+    await lost
+    await frame()
+    const restored=event('webglcontextrestored')
+    control.restoreContext()
+    await restored
+    await frame()
+    const after=picture()
+    let changed=0
+    for(let i=0;i<before.length;i+=4) {
+      if(before[i]!==after[i] || before[i+1]!==after[i+1] || before[i+2]!==after[i+2]) changed++
+    }
+    state.textContent='恢复后有 '+changed+' / '+canvas.width*canvas.height+' 个像素的颜色发生变化'
   }
 
   const shapes=['圣诞树','星光云','花环','爱心']
@@ -82,7 +115,8 @@
     interrupted=document.hidden
     ui('results').replaceChildren()
     const height=Number(ui('size').value),width=height*16/9
-    const duration=Number(ui('length').value)
+    const check=ui('length').value
+    ui('results').closest('table').hidden=check==='restore'
     const cold=!stage
     const began=performance.now()
     if(cold) stage=await createStage(canvas)
@@ -94,13 +128,14 @@
     const gpu=debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
     ui('info').textContent=canvas.width+' × '+canvas.height+' · '+(cold?'场景初始化':'重设尺寸')+' '+init.toFixed(0)+' ms · '+gpu
     if(canvas.width!==width || canvas.height!==height) throw Error('绘图缓冲区尺寸不符合测试要求')
+    if(check==='restore') return restore(gl)
     await measure('空载',3,()=>{})
     await measure('开场',finale,t=>stage.draw(t))
     for(const [i,name] of shapes.entries()) {
       const shape=weights(i)
       await measure(name,6,t=>stage.draw(finale+t,0,1,shape))
     }
-    for(let block=0;block<duration;block+=12) {
+    for(let block=0;block<Number(check);block+=12) {
       await measure('切换 '+(block/12+1),12,t=>{
         const x=block+t
         const i=Math.floor(x)%4
