@@ -32,18 +32,20 @@ export function winterServer() {
     if (!type || !/^\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+$/.test(name)) {
       return res.writeHead(404).end()
     }
-    const file = name === '/Aurora-Christmas.html'
-      ? join(root, 'outputs', 'Aurora-Christmas.html')
-      : vision.has(name)
-      ? join(root, 'node_modules/@mediapipe/tasks-vision', vision.get(name))
-      : join(root, name.startsWith('/three/') ? 'node_modules' : 'web', name)
+    const portable = name === '/Aurora-Christmas.html'
+    let file
+    if (portable) file = join(root, 'outputs', 'Aurora-Christmas.html')
+    else if (vision.has(name)) file = join(root, 'node_modules/@mediapipe/tasks-vision', vision.get(name))
+    else file = join(root, name.startsWith('/three/') ? 'node_modules' : 'web', name)
     try {
       const bytes = await readFile(file)
       res.writeHead(200, {
         'Content-Type': type,
         'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'no-cache',
-        'Content-Security-Policy': "connect-src 'self'; worker-src 'self'; frame-ancestors 'none'",
+        'Content-Security-Policy': portable
+          ? "connect-src data: blob:; worker-src blob:; frame-ancestors 'none'"
+          : "connect-src 'self'; worker-src 'self'; frame-ancestors 'none'",
         'Permissions-Policy': 'camera=(self), microphone=()'
       }).end(bytes)
     } catch (error) {
@@ -54,7 +56,7 @@ export function winterServer() {
   })
 }
 
-if (import.meta.main) {
+if (import.meta.main || process.argv[1] === fileURLToPath(import.meta.url)) {
   const open = () => {
     console.log('冬夜拾光  ' + origin)
     if (process.argv.includes('--open')) spawn('explorer.exe', [origin], { windowsHide: true })

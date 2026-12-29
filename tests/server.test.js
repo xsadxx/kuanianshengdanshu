@@ -36,6 +36,7 @@ test('the built-in music and portable template load locally without exposing oth
   const template = await fetch(url + '/Aurora-Christmas.html')
   assert.equal(template.status, 200)
   assert.match(template.headers.get('content-type'), /text\/html/)
+  assert.match(template.headers.get('content-security-policy'), /connect-src data: blob:; worker-src blob:/)
   assert.ok((await template.text()).includes('id="engine"'))
   for (const path of ['/outputs/Aurora-Christmas.html', '/Christmas-Preview.jpg', '/outputs/Memory-Flight.jpg']) {
     assert.equal((await fetch(url + path)).status, 404, path)
