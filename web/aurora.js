@@ -23,7 +23,7 @@ export async function createStage(canvas) {
   u.shape={value:new T.Vector4(1,0,0,0)}
   const reflection=new T.WebGLRenderTarget(2,2)
   sky.add(lake(u,reflection.texture))
-  const [text,atlas]=await Promise.all([greeting(u),new T.TextureLoader().loadAsync('winter.png')])
+  const [{words:text,write},atlas]=await Promise.all([greeting(u),new T.TextureLoader().loadAsync('winter.png')])
   const photos=photoOrbs(world,atlas,u)
   layer.add(snowfall(u),text)
   art.add(world)
@@ -87,5 +87,5 @@ export async function createStage(canvas) {
     renderer.render(art,camera)
     renderer.render(layer,camera)
   }
-  return {renderer,fit,draw,photos}
+  return {renderer,fit,draw,photos,atlas,write}
 }

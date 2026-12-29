@@ -3,6 +3,8 @@ import { createStage } from './aurora.js'
 import { createAlbum } from './album.js'
 import { handPanel } from './hands.js'
 import { finale } from './flight.js'
+import { edition } from './keepsake.js'
+import { personalize } from './editor.js'
 
 const ui=id=>document.getElementById(id)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -10,10 +12,18 @@ const viewer=ui('viewer')
 const modes=Array.from(ui('dock').children)
 
 async function boot() {
+  const page=edition()
   const canvas=ui('scene')
   const stage=await createStage(canvas)
   let dirty=true
-  const showPhoto=createAlbum(stage.photos,reduced,()=>{dirty=true})
+  const redraw=()=>{dirty=true}
+  await personalize(stage,page,reduced,()=>{
+    if(!ui('hands').inert) closeHands()
+    releaseHand()
+    aim(-1)
+    drag=null
+  },redraw)
+  const showPhoto=createAlbum(stage.photos,reduced,redraw)
   function resize() {
     stage.fit(canvas.clientWidth,canvas.clientHeight,devicePixelRatio)
     dirty=true
@@ -92,6 +102,13 @@ async function boot() {
     ui('snow').setAttribute('aria-pressed',String(Boolean(snowfall)))
     dirty=true
   }
+  const more=ui('more')
+  function menu(open) {
+    more.setAttribute('aria-expanded',String(open))
+    more.classList.toggle('active',open)
+  }
+  more.onclick=()=>menu(!more.classList.contains('active'))
+  document.addEventListener('click',e=>{if(!more.contains(e.target)) menu(false)})
   ui('hide').onclick=toggleClean
   ui('full').hidden=!document.fullscreenEnabled
   ui('full').onclick=()=>document.fullscreenElement ?
@@ -102,7 +119,8 @@ async function boot() {
     ui('full').setAttribute('aria-label',full ? '退出全屏':'全屏')
   }
   window.onkeydown=e=>{
-    if(e.repeat || e.altKey || e.ctrlKey || e.metaKey) return
+    if(e.repeat || e.altKey || e.ctrlKey || e.metaKey || ui('editor').open) return
+    if(e.code==='Escape' && more.classList.contains('active')) return menu(false)
     if(e.code==='KeyG' && !ui('hands').inert) return closeHands()
     if(viewer.open) return
     if(e.code==='Escape' && !ui('hands').inert) return closeHands()

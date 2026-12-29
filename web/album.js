@@ -1,3 +1,5 @@
+import { position } from './photos.js'
+
 const labels=['雪中松树','红丝带','雪地小狗','圣诞小镇','林间木屋','雪夜漫步',
   '热可可','日照金山','林中列车','圣诞挂球','湖畔晚霞','小雪人']
 
@@ -125,8 +127,14 @@ export function createAlbum(photos,reduced,redraw) {
     reset()
     photos.focus.hidden=selected=tile
     redraw()
-    photo.style.backgroundPosition=(tile%4)*100/3+'% '+Math.floor(tile/4)*50+'%'
-    photo.setAttribute('aria-label',labels[tile])
+    const picture=photos.pictures[tile]
+    frame.classList.toggle('personal',Boolean(picture))
+    if(picture) frame.style.setProperty('--proportion',Math.min(3,Math.max(.38,picture.width/picture.height)))
+    else frame.style.removeProperty('--proportion')
+    photo.style.backgroundImage=picture ? 'url("'+picture.src+'")' : ''
+    photo.style.backgroundSize=picture ? 'contain' : ''
+    photo.style.backgroundPosition=picture ? 'center' : position(tile)
+    photo.setAttribute('aria-label',picture ? '我的照片 '+(tile+1) : labels[tile])
     ui('count').textContent=String(tile+1).padStart(2,'0')+' / '+labels.length
     if(opening) {
       viewer.showModal()

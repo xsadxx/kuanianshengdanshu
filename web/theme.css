@@ -1,5 +1,5 @@
 * { box-sizing: border-box }
-[hidden], .intro #replay, .intro #album, body:not(.intro) #skip { display: none }
+[hidden], .intro :is(.signature,#customize,#replay,#album), body:not(.intro) #skip { display: none }
 :root { color-scheme: dark; --cream: #fff1c9 }
 body {
   margin: 0;
@@ -16,6 +16,7 @@ body {
   touch-action: none;
   cursor: grab;
   animation: arrive 340ms ease-out;
+  transition: transform 320ms cubic-bezier(.2,.82,.22,1);
 }
 #scene:active { cursor: grabbing }
 #scene.pick { cursor: pointer }
@@ -63,8 +64,26 @@ button .on, .active .off { position: absolute; opacity: 0; transform: scale(.72)
 .active .on { position: static; opacity: 1; transform: scale(1) }
 button:focus-visible { outline: 2px solid var(--cream); outline-offset: 1px; border-radius: 6px }
 header button { text-shadow: 0 1px 4px #020612 }
-#replay, #skip { font-size: 13px; opacity: .84; animation: arrive 270ms ease-out }
-#replay { color: var(--cream) }
+#skip { font-size: 13px; opacity: .84; animation: arrive 270ms ease-out }
+.signature { flex: 1; min-width: 0; margin-right: 12px; color: var(--cream); animation: arrive 320ms ease-out }
+.signature :is(h1,p) { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 9px #000 }
+.signature h1 { font: 500 clamp(21px,2vw,32px) "Songti SC","SimSun",serif; letter-spacing: .14em }
+.signature p { margin-top: 5px; font: 10px Georgia,serif; letter-spacing: .23em; color: #ecd39f }
+.signature :empty { display: none }
+header nav { position: relative; transition: opacity 190ms, transform 230ms }
+#tools { display: flex }
+#more { display: none }
+#music.active { opacity: 1; color: var(--cream) }
+#customize { isolation: isolate; gap: 6px; color: #211e23; text-shadow: none; padding: 0 13px; font-size: 13px; margin-right: 8px; opacity: 1 }
+#customize::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0;
+  z-index: -1;
+  background: linear-gradient(115deg,#fff2cb,#e9be7e);
+  border-radius: 24px;
+}
+#customize svg { width: 16px; height: 16px }
 #snow[aria-pressed=false] { opacity: .34 }
 #gesture { gap: 6px; padding: 0 10px; color: var(--cream); font-size: 13px; opacity: .94 }
 #gesture::before {
@@ -232,7 +251,7 @@ header button { text-shadow: 0 1px 4px #020612 }
 }
 #dock [aria-pressed=true] { color: #ffe1a2; opacity: 1 }
 #dock [aria-pressed=true]::after { transform: scaleX(1); opacity: 1 }
-.intro #dock, .clean #dock { pointer-events: none; transform: translateY(12px); opacity: 0 }
+.intro #dock, .clean #dock, .editing #dock, .editing header nav { pointer-events: none; transform: translateY(12px); opacity: 0 }
 dialog {
   background: transparent;
   border: 0;
@@ -256,10 +275,11 @@ article { position: relative }
   background: linear-gradient(133deg,#855621,#ffe9a8 12%,#d79538 26%,#fbebb0 52%,#b07231 74%,#ffecb3 93%,#bc7432);
   box-shadow: inset 0 0 0 2px #9d6125, inset 0 0 0 4px #ffe3a3, 0 12px 40px #010309ad;
 }
+.gilt.personal { width: min(80vw,calc(66dvh * var(--proportion) + 20px),960px); margin: auto }
 #mount {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 9/8;
+  aspect-ratio: var(--proportion,9/8);
   background: #091126;
   box-shadow: 0 0 0 1px #ffe5a0, 0 0 0 3px #6f3d13;
   touch-action: none;
@@ -267,13 +287,11 @@ article { position: relative }
 }
 #mount.enlarged { cursor: grab }
 #mount.holding { cursor: grabbing }
-.print {
-  position: absolute;
-  inset: 0;
+.print, #tiles button {
   background: url(winter.png) no-repeat;
   background-size: 400% 300%;
-  pointer-events: none;
 }
+.print { position: absolute; inset: 0; pointer-events: none }
 #mount:not(.holding) #photo { transition: transform 180ms ease-out }
 .holly { position: absolute; width: 24%; left: -8%; top: -9%; pointer-events: none }
 .holly.opposite { left: auto; top: auto; bottom: -14%; right: -8%; transform: scaleX(-1) rotate(-7deg) }
@@ -318,14 +336,13 @@ button:active { transform: scale(.92) }
   #dock { gap: 0; width: 100% }
   #dock::after, #dock::before { display: none }
   #dock button { flex-direction: column; gap: 5px; height: 54px; min-width: 22vw; font-size: 12px }
-  #replay, #skip { gap: .36em; font-size: 12px; letter-spacing: .03em }
+  #skip { gap: .36em; font-size: 12px; letter-spacing: .03em }
 }
 @media (max-width: 378px) {
   header { inset-inline: 1vw }
   #hands.live:not(.details) { left: 5px; width: min(132px,40vw) }
   #hands.live:not(.details) #speed { font-size: 10px; padding-inline: 3px }
   body:has(#hands.live:not(.details)) #dock button { width: 44px }
-  #replay, #skip { font-size: 0 }
 }
 @media (max-height: 570px) {
   header { inset: 2px 2vw auto }
@@ -334,6 +351,147 @@ button:active { transform: scale(.92) }
 }
 @media (max-height: 340px) {
   .gilt { width: min(80vw,65dvh) }
+}
+#toast {
+  position: fixed;
+  inset: max(72px,10dvh) 12px auto;
+  width: fit-content;
+  max-width: calc(100vw - 24px);
+  margin: 0 auto;
+  padding: 10px 18px;
+  color: var(--cream);
+  border: 1px solid #efd3984a;
+  border-radius: 24px;
+  background: #080f20ed;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px);
+  transition: opacity 180ms, transform 180ms;
+}
+#toast.shown { opacity: 1; transform: none }
+#editor {
+  --border: #b4c7e92a;
+  --hint: #adbbd0;
+  --pad: 22px;
+  width: min(398px,calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  color: #f3f6ff;
+  border: 1px solid #f5d99a54;
+  border-radius: 22px;
+  background: radial-gradient(ellipse 95% 27% at 95% 0%,#263c52a1,transparent),linear-gradient(142deg,#122036,#080f20 70%);
+  box-shadow: 0 22px 70px #01061580;
+}
+#editor[open] { display: flex; flex-direction: column; animation: slide-in 260ms cubic-bezier(.22,.75,.2,1) }
+#editor.closing::backdrop { animation-duration: 180ms }
+@keyframes slide-in { from { opacity: 0; transform: translateX(24px) } }
+.edit-top, .edit-row, .track, .loudness, .actions { display: flex; align-items: center }
+.edit-top { flex: none; padding: 9px 9px 8px var(--pad); border-bottom: 1px solid var(--border) }
+#editor :is(h2,h3) { flex: 1; margin: 0; font-weight: 500 }
+#editor h2 { font: 21px "Songti SC","SimSun",serif; letter-spacing: .09em; color: var(--cream) }
+#editor h3 { font-size: 14px; letter-spacing: .05em }
+#editor button { font-size: 13px; letter-spacing: .02em; gap: 5px; opacity: .94 }
+#editor button svg, .loudness svg { width: 16px; height: 16px; flex: none }
+#editor #restore, #editor .edit-row button { color: var(--cream); font-size: 12px }
+#editor :is(#originals,#builtin) { color: var(--hint); margin-right: 12px }
+#editor #discard svg { width: 20px; height: 20px }
+.edit-body { padding: 18px var(--pad) 0; scrollbar-width: thin; scrollbar-color: #8192a84d transparent; overflow-y: auto; overscroll-behavior: contain }
+.words { display: grid; grid-template-columns: 42fr 58fr; gap: 12px }
+.words label { min-width: 0; font-size: 13px; letter-spacing: .06em; color: #e4ebf7 }
+.words label:last-child { grid-column: 1 / -1 }
+.words input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  background: #040b1e85;
+  color: white;
+  border: 1px solid #bbd2fb38;
+  border-radius: 9px;
+  margin-top: 6px;
+  padding: 0 11px;
+  font: 15px Georgia,"Microsoft YaHei","PingFang SC",sans-serif;
+  user-select: text;
+}
+#editor input:focus-visible { outline: 1px solid #efcc8e; outline-offset: 1px }
+#editor section { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 3px }
+#total { margin-left: 5px; color: var(--hint); font: 13px Georgia,serif }
+#tiles { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px }
+#editor #tiles button {
+  height: auto;
+  min-height: 44px;
+  aspect-ratio: 1.38;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px #d7edff30, inset 0 -26px 20px -16px #0009;
+  align-items: end;
+  justify-content: start;
+  padding: 0 0 5px 7px;
+  font: 12px Georgia,serif;
+  text-shadow: 0 1px 3px #000;
+  color: white;
+  opacity: 1;
+}
+#editor #tiles .changed { background-size: cover; box-shadow: inset 0 0 0 2px #f6d390, inset 0 -26px 20px -16px #0009; animation: arrive 180ms ease-out }
+.hint, #result { color: var(--hint); font-size: 12px; line-height: 1.6; margin: 8px 0 0 }
+#editor .track { gap: 8px; border: 1px solid var(--border); border-radius: 12px; background: #718db012; padding: 1px 12px 1px 2px }
+#editor #listen { color: var(--cream); border-radius: 50% }
+#listen::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1px solid #f8ce8170; background: #ffd58110 }
+#trackName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px }
+.loudness { gap: 8px; color: var(--hint) }
+.loudness svg { stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round }
+#volume { cursor: pointer; height: 44px; width: clamp(68px,22vw,102px); margin: 0; accent-color: #f1d59d }
+.edit-bottom { padding: 7px var(--pad) 19px; flex: none }
+#result { text-align: center }
+.actions { gap: 12px; margin-top: 12px }
+#editor .actions button { flex: 1; border-radius: 24px; border: 1px solid #efd19f66; color: var(--cream); font-size: 14px; opacity: 1; gap: 8px }
+#editor .actions #save { flex: 1.25; border-color: transparent; background: linear-gradient(115deg,#fff2cb,#e9be7e); color: #1d1c25 }
+@media (min-width: 780px) {
+  #editor { margin: auto max(16px,2vw) auto auto }
+  #editor::backdrop { background: #01031018 }
+  .editing #scene { transform: translateX(-209px) }
+}
+@media (max-width: 779px) {
+  .words input { font-size: 16px }
+  #more { display: inline-flex }
+  #tools {
+    position: absolute;
+    top: 48px;
+    right: 0;
+    padding: 3px 8px;
+    border: 1px solid #fce0aa55;
+    border-radius: 24px;
+    background: #080f20f5;
+    box-shadow: 0 6px 25px #0004;
+    transition: opacity 160ms, transform 180ms;
+    transform-origin: top right;
+  }
+  #more[aria-expanded=false] + #tools { opacity: 0; transform: translateY(-6px) scale(.96); visibility: hidden; pointer-events: none }
+  .signature h1 { font-size: 20px }
+  .signature p { font-size: 9px; letter-spacing: .14em }
+}
+@media (max-width: 460px), (max-height: 660px) {
+  #editor { --pad: 16px; max-height: calc(100dvh - 16px); border-radius: 17px }
+  #editor h2 { font-size: 18px }
+  .edit-top { padding-block: 4px; padding-right: 2px }
+  .edit-body { padding-top: 12px }
+  .edit-bottom { padding-block: 2px 12px }
+  .actions { margin-top: 8px }
+  .words { gap: 10px }
+  .signature { margin-right: 3px }
+  #customize { padding: 0 10px; margin-right: 1px }
+  #editor :is(#originals,#builtin) { margin-right: 7px }
+  .edit-row h3 { white-space: nowrap }
+  #total { margin-left: 1px }
+}
+@media (max-width: 365px) {
+  #editor { --pad: 12px }
+  #editor h3 { font-size: 13px }
+  #editor #tiles button { aspect-ratio: 1.2 }
+  .signature h1 { font-size: 17px; letter-spacing: .08em }
+  .signature p { font-size: 8px; letter-spacing: .08em }
+  #editor .actions button { gap: 4px; font-size: 13px }
+}
+@media (pointer: coarse) {
+  .words input { font-size: 16px }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, dialog::backdrop { animation: none !important; transition: none !important }

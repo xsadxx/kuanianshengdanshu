@@ -48,6 +48,7 @@ for(const [key,path] of Object.entries(files)) {
 }
 const css=read('web/theme.css').replace('url(winter.png)','none')
 const html=read('web/index.html')
+  .replace('src="winter-lights.mp3"','src="'+uri('audio/mpeg','web/winter-lights.mp3')+'"')
   .replace('<head>','<head>\n  <meta http-equiv="Content-Security-Policy" content="connect-src data: blob:; worker-src blob:;">')
   .replace('PinyonScript-Regular.ttf',uri('font/ttf','web/PinyonScript-Regular.ttf'))
   .replaceAll('ribbon.svg',uri('image/svg+xml','web/ribbon.svg'))
@@ -55,7 +56,7 @@ const html=read('web/index.html')
   .replace(/<script type="importmap">[\s\S]*?<\/script>/,'<script type="importmap">'+JSON.stringify({imports})+'</script>')
   .replace('<script type="module" src="main.js"></script>',`<script type="module">
     import 'aurora/main.js'
-    document.styleSheets[0].insertRule('#mount .print { background-image: url('+document.querySelector('#atlas').src+') }')
+    document.styleSheets[0].insertRule('#mount .print,#tiles button { background-image: url('+document.querySelector('#atlas').src+') }')
   </script>`)
   .replace('<body class="intro">','<body class="intro">\n  <img id="atlas" hidden alt="" src="'+uri('image/png','web/winter.png')+'">')
   .replace('</body>',()=>'<script type="text/plain" id="engine">'+engine+'</script>\n</body>')
