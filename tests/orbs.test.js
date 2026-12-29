@@ -34,6 +34,19 @@ test('turning the cloud moves every photo in depth and a full turn restores its 
   balls.forEach((b,i)=>assert.ok(initial[i].distanceTo(b.mesh.position)<.00001))
 })
 
+test('a fingertip snaps to the nearest visible photo without changing mouse hit areas',()=>{
+  const {balls,hit,draw,focus}=view(1600,900)
+  draw()
+  const nearest=()=>balls.filter(b=>b.mesh.visible)
+    .sort((a,b)=>Math.hypot(a.x*1600,a.top*900)-Math.hypot(b.x*1600,b.top*900))[0].tile
+  assert.equal(hit(0,0,1600,900),-1)
+  assert.equal(hit(0,0,1600,900,true),nearest())
+  focus.hidden=nearest()
+  draw()
+  assert.equal(hit(0,0,1600,900,true),nearest())
+  assert.notEqual(nearest(),focus.hidden)
+})
+
 test('all 12 memories stay inside the frame without overlap as the album rotates', () => {
   for(const [w,h] of [[320,740],[412,915],[768,1024],[938,781],[1440,900],[2560,1080],[844,390]]) {
     const {u,balls,hit,draw}=view(w,h)

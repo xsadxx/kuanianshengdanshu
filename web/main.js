@@ -1,6 +1,7 @@
 import { MathUtils } from 'three'
 import { createStage } from './aurora.js'
 import { createAlbum } from './album.js'
+import { handPanel } from './hands.js'
 import { finale } from './flight.js'
 
 const ui=id=>document.getElementById(id)
@@ -27,6 +28,7 @@ async function boot() {
   let start=[1,0,0,0],weights=start,progress=1
 
   function setMode(i) {
+    releaseHand()
     aim(-1)
     mode=i
     start=weights
@@ -47,6 +49,7 @@ async function boot() {
     ui('dock').inert=active || document.body.classList.contains('clean')
   }
   function toggleClean() {
+    if(!ui('hands').inert && !ui('hands').classList.contains('live')) closeHands()
     aim(-1)
     const clean=document.body.classList.toggle('clean')
     document.querySelector('header').inert=clean
@@ -69,6 +72,7 @@ async function boot() {
     dirty=true
   }
   ui('replay').onclick=()=>{
+    if(!ui('hands').inert) closeHands()
     elapsed=orbitTime=angle=turn=0
     setMode(0)
     progress=1
@@ -99,7 +103,11 @@ async function boot() {
   }
   window.onkeydown=e=>{
     if(e.repeat || e.altKey || e.ctrlKey || e.metaKey) return
+    if(e.code==='KeyG' && !ui('hands').inert) return closeHands()
     if(viewer.open) return
+    if(e.code==='Escape' && !ui('hands').inert) return closeHands()
+    if(e.target===ui('devices')) return
+    if(e.code==='KeyG' && elapsed>=finale && !document.body.classList.contains('clean')) ui('gesture').click()
     if(e.code==='KeyH' || (e.code==='Escape' && document.body.classList.contains('clean'))) toggleClean()
     if(e.code==='KeyF' && document.fullscreenEnabled) ui('full').click()
     if(e.code==='KeyR') ui('replay').click()
@@ -120,8 +128,62 @@ async function boot() {
     canvas.classList.toggle('pick',aimed>=0)
     dirty=true
   }
+  const pointer=ui('pointer'), target=ui('target')
+  let pointing=false
+  function releaseHand() {
+    if(!pointing) return
+    pointing=false
+    pointer.classList.remove('aiming')
+    target.classList.remove('aiming')
+    aim(-1)
+  }
+  function pointAt(tip) {
+    const w=canvas.clientWidth,h=canvas.clientHeight
+    const x=tip.x*w,y=tip.y*h
+    turn=0
+    pointing=true
+    aim(stage.photos.hit(x,y,w,h,true))
+    pointer.style.transform='translate('+x+'px,'+y+'px)'
+    pointer.classList.add('aiming')
+    const ball=stage.photos.balls.find(b=>b.tile===aimed)
+    target.classList.toggle('aiming',Boolean(ball))
+    if(!ball) return
+    const size=Math.max(36,ball.radius*h*2.24)
+    target.classList.toggle('round',mode!==1)
+    target.style.transform='translate('+ball.x*w+'px,'+ball.top*h+'px) rotate('+
+      -ball.roll+'rad) scale('+size/100+')'
+  }
+  const closeHands=handPanel(({tip,action,dx,swipe})=>{
+    if(drag || elapsed<finale || viewer.classList.contains('closing')) return
+    const shape=action==='heart' ? 3 : action==='fist' ? 0 : -1
+    if(viewer.open) {
+      if(shape>=0) {
+        viewer.addEventListener('close',()=>setMode(shape),{once:true})
+        ui('close').click()
+      } else if(action==='pinch') ui('zoom').click()
+      else if(swipe) ui(swipe>0 ? 'right':'left').click()
+      return
+    }
+    if(shape>=0 || action==='palm') {
+      const next=action==='palm' ? 1 : shape
+      if(next!==mode) setMode(next)
+    }
+    if(tip && progress===1 && !action) pointAt(tip)
+    else if(action==='pinch' && progress===1) {
+      pointAt(tip)
+      const tile=aimed
+      releaseHand()
+      if(tile>=0) showPhoto(tile)
+    } else releaseHand()
+    if(dx && !pointing) {
+      aim(-1)
+      turn+=dx*(mode===1 ? 4.5 : 7)
+    }
+  })
+  viewer.addEventListener('beforetoggle',releaseHand)
   canvas.onpointerdown=e=>{
     if(!e.isPrimary || e.button!==0) return
+    releaseHand()
     canvas.setPointerCapture(e.pointerId)
     turn=0
     aim(pick(e))
@@ -129,6 +191,7 @@ async function boot() {
   }
   canvas.onpointermove=e=>{
     if(!e.isPrimary) return
+    releaseHand()
     if(!drag) return aim(pick(e))
     const dx=e.clientX-drag.x
     if(Math.hypot(dx,e.clientY-drag.y)>5) drag.moved=true
@@ -158,7 +221,7 @@ async function boot() {
   canvas.onlostpointercapture=e=>{
     if(e.isPrimary) {drag=null;aim(-1)}
   }
-  canvas.onpointerleave=()=>{if(!drag) aim(-1)}
+  canvas.onpointerleave=()=>{if(!drag && !pointing) aim(-1)}
 
   let last=performance.now()
   document.onvisibilitychange=()=>{last=performance.now()}

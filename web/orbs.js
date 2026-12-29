@@ -183,7 +183,7 @@ export function photoOrbs(world,atlas,uniforms) {
     })
   }
 
-  function hit(x,y,width,height) {
+  function hit(x,y,width,height,snap=false) {
     let closest=Infinity, id=-1
     for(const item of balls) {
       const ink=item.mesh.material.uniforms
@@ -192,8 +192,8 @@ export function photoOrbs(world,atlas,uniforms) {
       const c=Math.cos(item.roll),s=Math.sin(item.roll)
       const square=Math.max(Math.abs(dx*c-dy*s),Math.abs(dx*s+dy*c))
       const d=T.MathUtils.lerp(Math.hypot(dx,dy),square,ink.print.value)
-      const score=d/Math.max(item.radius*height,22)
-      if(score<1 && score<closest) {
+      const score=snap ? Math.hypot(dx,dy) : d/Math.max(item.radius*height,22)
+      if((snap || score<1) && score<closest) {
         id=item.tile
         closest=score
       }

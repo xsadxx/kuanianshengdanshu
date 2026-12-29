@@ -19,6 +19,7 @@
     <button id="replay" title="重播开场 (R)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>重播开场</button>
     <button id="skip" title="跳过开场">跳过开场<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 17 5-5-5-5" /><path d="m13 17 5-5-5-5" /></svg></button>
     <nav aria-label="画面控制">
+      <button id="gesture" aria-label="手势控制" title="手势控制 (G)" aria-controls="hands" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" /><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" /><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></svg><span>手势</span></button>
       <button id="motion" aria-label="暂停" title="暂停或播放"><svg aria-hidden="true" viewBox="0 0 24 24" class="off"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></svg><svg aria-hidden="true" viewBox="0 0 24 24" class="on"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg></button>
       <button id="snow" aria-label="飘雪" aria-pressed="true" title="切换飘雪"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 20-1.25-2.5L6 18" /><path d="M10 4 8.75 6.5 6 6" /><path d="m14 20 1.25-2.5L18 18" /><path d="m14 4 1.25 2.5L18 6" /><path d="m17 21-3-6h-4" /><path d="m17 3-3 6 1.5 3" /><path d="M2 12h6.5L10 9" /><path d="m20 10-1.5 2 1.5 2" /><path d="M22 12h-6.5L14 15" /><path d="m4 10 1.5 2L4 14" /><path d="m7 21 3-6-1.5-3" /><path d="m7 3 3 6h4" /></svg></button>
       <button id="album" title="浏览照片" aria-label="浏览照片"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16" /><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2" /><circle cx="13" cy="7" r="1" fill="currentColor" /><rect x="8" y="2" width="14" height="14" rx="2" /></svg></button>
@@ -32,6 +33,32 @@
     <button aria-pressed="false" title="花环 (3)"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5" /><path d="M12 7.5V9" /><path d="M7.5 12H9" /><path d="M16.5 12H15" /><path d="M12 16.5V15" /><path d="m8 8 1.88 1.88" /><path d="M14.12 9.88 16 8" /><path d="m8 16 1.88-1.88" /><path d="M14.12 14.12 16 16" /></svg>花环</button>
     <button aria-pressed="false" title="爱心 (4)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /></svg>爱心</button>
   </nav>
+  <aside id="hands" aria-label="隔空手势" inert>
+    <div class="camera-bar">
+      <strong id="handState" role="status">隔空手势</strong>
+      <button id="instructions" title="手势说明" aria-label="手势说明" aria-controls="guide" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /><path d="M12 17h.01" /></svg></button>
+      <button id="endHands" title="关闭手势" aria-label="关闭手势"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg></button>
+    </div>
+    <div class="feed">
+      <video id="preview" muted playsinline aria-label="摄像头镜像预览"></video>
+      <canvas id="joints" aria-hidden="true"></canvas>
+      <span id="speed"></span>
+    </div>
+    <select id="devices" aria-label="选择摄像头"><option value="">默认摄像头</option></select>
+    <p id="notice" role="status"></p>
+    <dl id="guide">
+      <dt>张掌 / 握拳</dt><dd>展开 / 收回</dd>
+      <dt>左右移动</dt><dd>旋转场景</dd>
+      <dt>食指指向</dt><dd>选中照片</dd>
+      <dt>拇指食指捏合</dt><dd>查看 / 缩放</dd>
+      <dt>看图时张掌横挥</dt><dd>切换照片</dd>
+      <dt>双手比心</dt><dd>变成爱心</dd>
+    </dl>
+    <button id="startHands"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /><circle cx="12" cy="13" r="3" /></svg><span>开启摄像头</span></button>
+    <small>仅在本机识别，不保存画面</small>
+  </aside>
+  <div id="target" aria-hidden="true"></div>
+  <div id="pointer" aria-hidden="true"></div>
   <dialog id="viewer" aria-label="冬日相册">
     <article>
       <div class="gilt">

@@ -66,6 +66,103 @@ header button { text-shadow: 0 1px 4px #020612 }
 #replay, #skip { font-size: 13px; opacity: .84; animation: arrive 270ms ease-out }
 #replay { color: var(--cream) }
 #snow[aria-pressed=false] { opacity: .34 }
+#gesture { gap: 6px; padding: 0 10px; color: var(--cream); font-size: 13px; opacity: .94 }
+#gesture::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0;
+  border: 1px solid #e8c98140;
+  border-radius: 24px;
+  background: #0912239c;
+  z-index: -1;
+  transition: opacity 160ms;
+}
+#gesture[aria-expanded=true] { color: #ffdb91; opacity: 1 }
+#gesture[aria-expanded=true]::before { opacity: .36 }
+#hands {
+  position: fixed;
+  left: max(2.4vw,12px,env(safe-area-inset-left));
+  bottom: max(2.5dvh,16px,env(safe-area-inset-bottom));
+  width: min(276px,92vw);
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 4px 16px 13px;
+  border-radius: 19px;
+  border: 1px solid #fce0aa55;
+  background: linear-gradient(145deg,#122240fa,#060b18fa 70%);
+  box-shadow: 0 12px 32px #0005;
+  color: #fff8e4;
+  font-size: 13px;
+  transform-origin: bottom left;
+  transition: transform 250ms ease, opacity 200ms ease;
+}
+#hands[inert] { pointer-events: none; transform: translateY(10px) scale(.96); opacity: 0 }
+.camera-bar { display: flex; align-items: center; margin-right: -10px }
+#handState { font-weight: 500; letter-spacing: .05em; flex: 1; color: var(--cream); font-size: 15px }
+#instructions, .feed, #hands.live :is(#guide,small,#startHands), #notice:empty { display: none }
+#hands.live { width: min(224px,90vw); padding: 0 10px 10px; border-radius: 15px }
+#hands.live :is(#instructions,.feed) { display: flex; animation: arrive 200ms ease-out }
+#hands.live #handState { font-size: 13px; padding-left: 3px }
+.feed { position: relative; aspect-ratio: 16/10; overflow: hidden; background: #010612; border-radius: 8px }
+.feed :is(video,canvas) { position: absolute; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1) }
+#speed { position: absolute; right: 4px; bottom: 4px; padding: 3px 6px; color: white; border-radius: 6px; font-size: 11px; background: #020713bb }
+#speed:empty { opacity: 0 }
+#devices {
+  width: 100%;
+  height: 44px;
+  padding: 0 8px;
+  font: inherit;
+  color: #edf4ff;
+  background: #101c31;
+  border: 1px solid #a4bcd23d;
+  border-radius: 9px;
+}
+.live #devices { margin-top: 8px }
+#notice { font-size: 12px; color: #c5d2e7; line-height: 1.75; margin: 10px 0 1px }
+#guide, #hands.live.details #guide {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  gap: 8px 4px;
+  margin: 13px 0 5px;
+  padding-top: 12px;
+  border-top: 1px solid #e8c98136;
+  font-size: 12px;
+  animation: arrive 190ms ease-out;
+}
+#guide dd { margin: 0; color: #eecf93; text-align: right }
+#startHands { width: 100%; margin-top: 11px; border-radius: 24px; background: linear-gradient(115deg,#fff0c7,#e9bd7d); color: #191f30; opacity: 1 }
+#startHands:disabled { opacity: .58; cursor: wait }
+#hands small { display: block; margin-top: 9px; font-size: 11px; text-align: center; color: #acbbd2 }
+#pointer {
+  position: fixed;
+  inset: -11px auto auto -11px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle,#fff9d7 18%,#ffc35e55 28%,transparent 72%);
+  border: 1px solid #ffe6a9;
+  box-shadow: 0 0 13px #ffc7638c;
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 65ms linear, opacity 130ms;
+}
+#target {
+  position: fixed;
+  inset: -50px auto auto -50px;
+  width: 100px;
+  height: 100px;
+  border: 2px solid #ffe4a2;
+  box-shadow: 0 0 14px #ffbd51bf, inset 0 0 12px #ffbd5190;
+  border-radius: 5px;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 130ms ease-out, opacity 130ms;
+}
+#target.round { border-radius: 50% }
+#pointer.aiming, #target.aiming { opacity: 1 }
+.intro #gesture { display: none }
 .clean header, .intro:not(.awake) header:not(:focus-within) {
   pointer-events: none;
   opacity: 0;
@@ -172,14 +269,24 @@ footer {
   button:hover, #replay:hover, #skip:hover { opacity: 1; transform: scale(1.07) }
 }
 button:active { transform: scale(.92) }
+@media (max-width: 1040px) {
+  #hands { bottom: max(70px,calc(60px + env(safe-area-inset-bottom))); max-height: calc(100dvh - 138px) }
+}
 @media (max-width: 620px) {
+  #gesture span { display: none }
+  #gesture::before { inset: 4px }
+  #devices { font-size: 16px }
+  #hands.live:not(.details) { width: 168px }
+  #hands.live:not(.details) #handState { font-size: 12px; letter-spacing: 0 }
+  #hands.live:not(.details) #devices { display: none }
   header { inset: max(8px,env(safe-area-inset-top)) 3vw auto }
   #dock { gap: 0; width: 100% }
   #dock::after, #dock::before { display: none }
   #dock button { flex-direction: column; gap: 5px; height: 54px; min-width: 22vw; font-size: 12px }
   #replay, #skip { gap: .36em; font-size: 12px; letter-spacing: .03em }
 }
-@media (max-width: 356px) {
+@media (max-width: 378px) {
+  header { inset-inline: 1vw }
   #replay, #skip { font-size: 0 }
 }
 @media (max-height: 570px) {
