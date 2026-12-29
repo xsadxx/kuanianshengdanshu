@@ -59,6 +59,7 @@ async function boot() {
     ui('dock').inert=active || document.body.classList.contains('clean')
   }
   function toggleClean() {
+    menu(false)
     if(!ui('hands').inert && !ui('hands').classList.contains('live')) closeHands()
     aim(-1)
     const clean=document.body.classList.toggle('clean')
@@ -72,7 +73,7 @@ async function boot() {
     if(elapsed>=finale) return
     document.body.classList.add('awake')
     clearTimeout(sleepControls)
-    sleepControls=setTimeout(()=>document.body.classList.remove('awake'),1650)
+    if(!paused) sleepControls=setTimeout(()=>document.body.classList.remove('awake'),1650)
   }
   window.addEventListener('pointermove',wake)
   window.addEventListener('pointerdown',wake)
@@ -207,6 +208,7 @@ async function boot() {
   viewer.addEventListener('beforetoggle',releaseHand)
   canvas.onpointerdown=e=>{
     if(!e.isPrimary || e.button!==0) return
+    if(more.classList.contains('active')) return menu(false)
     releaseHand()
     canvas.setPointerCapture(e.pointerId)
     turn=0
