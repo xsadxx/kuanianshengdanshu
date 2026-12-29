@@ -44,9 +44,9 @@ export function heart(a) {
 
 export const heartOutline=new CatmullRomCurve3(Array.from({length:160},(_,i)=>heart(tau*i/160)),true)
 
-export function framing(aspect, rise) {
+export function framing(aspect, rise, space=1) {
   const height = 8.65 + 1.55*rise
-  const widthScale = Math.min(1,aspect*height/6.4)
+  const widthScale = Math.min(1,aspect*space*height/6.4)
   const heightScale = .51 + .49*widthScale
-  return { height, widthScale, heightScale, focus: 2.04 + .74*rise - (1-heightScale)*2.8 }
+  return { height, widthScale, heightScale, space, focus: 2.04 + .74*rise - (1-heightScale)*2.8 }
 }

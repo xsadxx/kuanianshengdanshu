@@ -17,7 +17,7 @@ export async function createStage(canvas) {
   const sky=new T.Scene()
   const layer=new T.Scene()
   const u={}
-  for(const name of ['aspect','time','turn','angle','pixels','head','flare','warmth','waterline','opacity','span','lettering']) {
+  for(const name of ['aspect','space','time','turn','angle','pixels','head','flare','warmth','waterline','opacity','span','lettering']) {
     u[name]={value:0}
   }
   u.shape={value:new T.Vector4(1,0,0,0)}
@@ -51,9 +51,10 @@ export async function createStage(canvas) {
     reflection.setSize(Math.round(h*camera.aspect),h)
   }
 
-  function draw(seconds,turn=0,snow=1,weights=[1,0,0,0],orbitTime=seconds) {
+  function draw(seconds,turn=0,snow=1,weights=[1,0,0,0],orbitTime=seconds,space=1) {
     const f=flight(seconds)
-    const frame=framing(camera.aspect,f.rise)
+    const frame=framing(camera.aspect,f.rise,space)
+    u.space.value=space
     const {height,widthScale,heightScale,focus}=frame
     camera.position.set(0,focus+2.31,24)
     camera.lookAt(0,focus,0)
@@ -75,7 +76,7 @@ export async function createStage(canvas) {
     fly(f)
     ornaments()
     photos.arrange(camera,frame,orbitTime)
-    text.visible=u.lettering.value>0 && u.shape.value.y<1
+    text.visible=u.lettering.value>0 && (u.shape.value.y<1 || space<1)
     u.pixels.value=reflection.height
     renderer.setRenderTarget(reflection)
     renderer.clear()

@@ -247,12 +247,19 @@ async function boot() {
   }
   canvas.onpointerleave=()=>{if(!drag && !pointing) aim(-1)}
 
-  let last=performance.now()
+  let last=performance.now(),space=1
   document.onvisibilitychange=()=>{last=performance.now()}
   function render(now) {
     const dt=Math.max(0,(now-last)/1000)
     last=now
     if(document.hidden) return
+    if(ui('editor').open || space!==1) {
+      // The panel slides the canvas by half its occupied width. Follow its
+      // actual transform so paused previews and reduced motion stay in sync.
+      const {left,width}=canvas.getBoundingClientRect()
+      const available=1+2*left/width
+      if(space!==available) {space=available;dirty=true}
+    }
     if(viewer.open) {
       if(dirty) stage.draw(elapsed,angle,snow,weights,orbitTime)
       dirty=false
@@ -285,7 +292,7 @@ async function boot() {
     }
     const step=reduced.matches ? 1 : dt/.2
     snow=MathUtils.clamp(snow+(snowfall ? step : -step),0,1)
-    stage.draw(elapsed,angle,snow,weights,orbitTime)
+    stage.draw(elapsed,angle,snow,weights,orbitTime,space)
     dirty=false
   }
   render(last)

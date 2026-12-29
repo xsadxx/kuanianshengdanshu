@@ -4,12 +4,12 @@ import { Group,Texture,PerspectiveCamera,Vector4,MathUtils } from 'three'
 import { framing, tau } from '../web/flight.js'
 import { photoOrbs } from '../web/orbs.js'
 
-function view(w,h) {
+function view(w,h,space=1) {
   const world=new Group()
   const u={time:{value:11},warmth:{value:1},turn:{value:0},angle:{value:0},
     shape:{value:new Vector4(0,1,0,0)}}
   const orbs=photoOrbs(world,new Texture(),u)
-  const f=framing(w/h,1)
+  const f=framing(w/h,1,space)
   world.scale.set(f.widthScale,f.heightScale,f.widthScale)
   const cam=new PerspectiveCamera(MathUtils.radToDeg(2*Math.atan(f.height/48.22)),w/h,.1,100)
   cam.position.set(0,f.focus+2.31,24)
@@ -66,6 +66,23 @@ test('all 12 memories stay inside the frame without overlap as the album rotates
           const gap=Math.max(Math.abs(x-o.x)*w/h,Math.abs(top-o.top))
           const other=o.radius*(Math.abs(Math.cos(o.roll))+Math.abs(Math.sin(o.roll)))
           assert.ok(gap>edge+other,`${w}x${h} overlaps tiles ${tile} and ${o.tile}`)
+        }
+      }
+    }
+  }
+})
+
+test('all twelve cloud prints fit beside the editor throughout its slide',()=>{
+  for(const [w,h] of [[780,1024],[844,390],[938,781],[1280,720],[2560,1440]]) {
+    for(let step=1;step<=8;step++) {
+      const space=1-(398+Math.max(16,w*.02))*step/8/w
+      const {balls,u,draw}=view(w,h,space)
+      for(let i=0;i<48;i++) {
+        u.turn.value=i*tau/48
+        draw(11+i*.5)
+        for(const b of balls) {
+          const edge=b.radius*h/w*(Math.abs(Math.cos(b.roll))+Math.abs(Math.sin(b.roll)))
+          assert.ok(Math.abs(b.x-.5)+edge < space/2,`tile ${b.tile} leaves the ${w}x${h} preview`)
         }
       }
     }

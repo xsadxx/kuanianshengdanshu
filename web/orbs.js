@@ -10,19 +10,20 @@ const spots=[
   [4.32,.89,7,3],[4.79,-1.39,9,5],[5.15,2.47,1,4]
 ]
 
-function orbit(cards,aspect,turn,t) {
+function orbit(cards,aspect,turn,t,space) {
+  const available=aspect*space
   for(const c of cards) {
     const inner=c.slot>=8
     const a=turn+(inner ? (c.slot-8)*tau/4+.93-.055*t : c.slot*tau/8-.31+.035*t)
     const side=Math.sin(a), near=Math.cos(a)
-    const rx=inner ? .177 : .379, ry=inner ? .133 : .291
+    const rx=(inner ? .177 : .379)*space, ry=inner ? .133 : .291
     c.x=.5+rx*side
     c.y=.461+ry*near+.013*side+.004*Math.sin(1.31*t+c.slot)
     const via=a+(inner ? .42 : -.42)
     c.viaX=.5+rx*1.035*Math.sin(via)
     c.viaY=.461+ry*1.035*Math.cos(via)
     c.depth=24-(inner ? 2.5 : 0)-near*(inner ? 1.8 : 3.7)
-    c.size=(inner ? Math.min(.167,aspect*.193) : Math.min(.137,aspect*.162))*
+    c.size=(inner ? Math.min(.167,available*.193) : Math.min(.137,available*.162))*
       (1+.09*near+.045*Math.sin(c.slot*2.4))
     c.roll=.103*Math.cos(5.4*c.slot)+.052*Math.sin(t*.6+c.slot)
     c.extent=.5*c.size*(Math.abs(Math.cos(c.roll))+Math.abs(Math.sin(c.roll)))
@@ -128,7 +129,7 @@ export function photoOrbs(world,atlas,uniforms) {
     const projection=camera.projectionMatrix.elements
     world.updateMatrixWorld()
     if(w.y>0) {
-      orbit(cards,camera.aspect,turn.value,t)
+      orbit(cards,camera.aspect,turn.value,t,frame.space)
       viewToLocal.copy(world.matrixWorld).invert().multiply(camera.matrixWorld)
     }
     balls.forEach((ball,i)=>{

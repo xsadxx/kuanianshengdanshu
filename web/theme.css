@@ -16,7 +16,7 @@ body {
   touch-action: none;
   cursor: grab;
   animation: arrive 340ms ease-out;
-  transition: transform 320ms cubic-bezier(.2,.82,.22,1);
+  transition: transform 180ms cubic-bezier(.2,.82,.22,1);
 }
 #scene:active { cursor: grabbing }
 #scene.pick { cursor: pointer }
@@ -468,7 +468,7 @@ button:active { transform: scale(.92) }
 @media (min-width: 780px) {
   #editor { margin: auto max(16px,2vw) auto auto }
   #editor::backdrop { background: #01031018 }
-  .editing #scene { transform: translateX(-209px) }
+  .editing #scene { transform: translateX(calc(-199px - max(8px,1vw))); transition-duration: 320ms }
 }
 @media (max-width: 779px) {
   .words input { font-size: 16px }
