@@ -1,37 +1,75 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Group,Texture,PerspectiveCamera,Vector4,MathUtils } from 'three'
-import { framing } from '../web/flight.js'
+import { framing, tau } from '../web/flight.js'
 import { photoOrbs } from '../web/orbs.js'
 
-test('all 12 memories can be selected separately and stay in bounds in the open sky', () => {
+function view(w,h) {
   const world=new Group()
   const u={time:{value:11},warmth:{value:1},turn:{value:0},angle:{value:0},
-    shape:{value:new Vector4(0,1,0,0)},span:{value:1}}
+    shape:{value:new Vector4(0,1,0,0)}}
   const orbs=photoOrbs(world,new Texture(),u)
-  assert.equal(new Set(orbs.balls.map(b=>b.tile)).size,12)
-  for(const [w,h] of [[320,740],[412,915],[768,1024],[938,781],[1440,900],[2560,1080]]) {
-    const f=framing(w/h,1)
-    world.scale.set(f.widthScale,f.heightScale,f.widthScale)
-    const cam=new PerspectiveCamera(MathUtils.radToDeg(2*Math.atan(f.height/48.22)),w/h,.1,100)
-    cam.position.set(0,f.focus+2.31,24)
-    cam.lookAt(0,f.focus,0)
-    cam.updateMatrixWorld()
-    u.span.value=w/h*f.height/f.widthScale
-    for (let t=11;t<25;t++) {
-      u.time.value=t
-      orbs.arrange(cam,f)
-      for (const ball of orbs.balls) {
-        const {x,top,radius,tile}=ball
-        assert.ok(x>radius*h/w && x<1-radius*h/w)
-        assert.ok(top>radius && top+radius<.84)
-        assert.equal(orbs.hit(x*w,top*h,w,h),tile)
-        for (const other of orbs.balls) {
-          if(other===ball) continue
-          assert.ok(Math.hypot((x-other.x)*w,(top-other.top)*h)>(radius+other.radius)*h,
-            `${w}x${h} overlaps tiles ${tile} and ${other.tile}`)
+  const f=framing(w/h,1)
+  world.scale.set(f.widthScale,f.heightScale,f.widthScale)
+  const cam=new PerspectiveCamera(MathUtils.radToDeg(2*Math.atan(f.height/48.22)),w/h,.1,100)
+  cam.position.set(0,f.focus+2.31,24)
+  cam.lookAt(0,f.focus,0)
+  cam.updateMatrixWorld()
+  const draw=()=>orbs.arrange(cam,f)
+  return {...orbs,u,draw}
+}
+
+test('turning the cloud moves every photo in depth and a full turn restores its position', () => {
+  const {u,balls,draw}=view(1440,900)
+  draw()
+  const initial=balls.map(b=>b.mesh.position.clone())
+  u.turn.value=tau/2
+  draw()
+  balls.forEach((b,i)=>{
+    assert.ok(initial[i].distanceTo(b.mesh.position)>2)
+    assert.ok(Math.abs(initial[i].z-b.mesh.position.z)>.1)
+  })
+  u.turn.value=tau
+  draw()
+  balls.forEach((b,i)=>assert.ok(initial[i].distanceTo(b.mesh.position)<.00001))
+})
+
+test('all 12 memories stay inside the frame without overlap as the album rotates', () => {
+  for(const [w,h] of [[320,740],[412,915],[768,1024],[938,781],[1440,900],[2560,1080],[844,390]]) {
+    const {u,balls,hit,draw}=view(w,h)
+    assert.equal(new Set(balls.map(b=>b.tile)).size,12)
+    for(let k=0;k<360;k++){
+      u.time.value=11+k*.34
+      u.turn.value=k*tau/72
+      draw()
+      for (const b of balls) {
+        const {x,top,radius,tile,roll}=b
+        const edge=radius*(Math.abs(Math.cos(roll))+Math.abs(Math.sin(roll)))
+        assert.ok(x>edge*h/w && x<1-edge*h/w)
+        assert.ok(top>edge && top+radius<.84)
+        assert.equal(hit(x*w,top*h,w,h),tile)
+        for (const o of balls) {
+          if(o.tile<=tile) continue
+          const gap=Math.max(Math.abs(x-o.x)*w/h,Math.abs(top-o.top))
+          const other=o.radius*(Math.abs(Math.cos(o.roll))+Math.abs(Math.sin(o.roll)))
+          assert.ok(gap>edge+other,`${w}x${h} overlaps tiles ${tile} and ${o.tile}`)
         }
       }
     }
   }
+})
+
+test('scatter follows a curved path and retraces it exactly when gathering', () => {
+  const {u,balls,draw}=view(1280,720)
+  function at(amount) {
+    u.shape.value.set(1-amount,amount,0,0)
+    draw()
+    return balls.map(b=>b.mesh.position.clone())
+  }
+  const start=at(0), end=at(1), mid=at(.5)
+  at(.84)
+  at(.5).forEach((p,i)=>{
+    assert.ok(p.distanceTo(mid[i])<.00001)
+    assert.ok(p.distanceTo(start[i].lerp(end[i],.5))>.18)
+  })
 })

@@ -69,11 +69,7 @@ async function boot() {
     start=weights
     progress=0
     modes.forEach((button,k)=>button.setAttribute('aria-pressed',String(i===k)))
-    if(i>0) {
-      angle%=Math.PI*2
-      if(Math.abs(angle)>Math.PI) angle-=Math.sign(angle)*2*Math.PI
-      turn=-angle
-    }
+    turn=0
     dirty=true
   }
   modes.forEach((button,i)=>{button.onclick=()=>setMode(i)})
@@ -196,7 +192,7 @@ async function boot() {
     }
     if(progress<1) {
       progress=reduced.matches ? 1 : Math.min(1,progress+dt/.395)
-      const ease=MathUtils.smootherstep(progress,0,1)
+      const ease=MathUtils.smoothstep(progress,0,1)
       weights=start.map((value,i)=>value*(1-ease)+(i===mode ? ease : 0))
     }
     if(turn) {

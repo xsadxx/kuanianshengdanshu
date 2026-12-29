@@ -77,7 +77,7 @@ export function stardust(uniforms) {
     vertexShader:`
       attribute vec3 cloud,wreath,love;
       attribute vec4 seed;
-      uniform float time,head,warmth,angle,pixels,span,turn;
+      uniform float time,head,warmth,angle,pixels,span,turn,aspect;
       uniform vec4 shape;
       varying vec3 tint;
       varying vec2 lamp;
@@ -99,9 +99,16 @@ export function stardust(uniforms) {
         tree.xz *= 1.+(1.-formed)*.19;
         tree.y -= (1.-formed)*(.12+.22*seed.x);
         vec3 sky=cloud;
-        sky.x *= span;
+        vec2 disk=vec2(sky.x,(sky.y-3.25)/6.);
+        float radius=length(disk);
+        float azimuth=turn+time*(.045+.04*sky.z*.25)+1.15*(1.-radius);
+        if(seed.x<.22){
+          float arm=radius*5.7+.22*sky.z+3.14159*step(.5,seed.y);
+          disk=radius*vec2(cos(arm),sin(arm));
+        }
+        disk=mat2(cos(azimuth),sin(azimuth),-sin(azimuth),cos(azimuth))*disk;
+        sky.xy=vec2(disk.x*span,3.25+disk.y*6.);
         sky.xy+=vec2(sin(phi*.25),cos(phi*.21))*.118;
-        sky.xz=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*sky.xz;
         vec3 ring=wreath;
         float spin=angle*.37+turn*.63;
         ring.xy-=vec2(0.,3.37);
@@ -109,8 +116,11 @@ export function stardust(uniforms) {
         ring.y+=3.37;
         vec3 heart=love;
         heart.xy+=vec2(heart.x,heart.y-3.6)*(.016*sin(time*2.2));
-        heart.xz=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*heart.xz;
+        heart.z+=.18*sin(turn+heart.x+heart.y);
         vec3 p=shape.x*tree+shape.y*sky+shape.z*ring+shape.w*heart;
+        float flight=4.*shape.y*(1.-shape.y);
+        p.xy+=flight*vec2(-disk.y,disk.x)*vec2(span*.31,2.4);
+        p.z+=flight*(2.*seed.y+.32);
         p.y += (1.-wire)*.019*sin(1.8*p.x+time*.97+seed.x);
         vec4 mv=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*mv;
@@ -119,7 +129,7 @@ export function stardust(uniforms) {
         float pearl=max(step(.5,seed.z)-step(1.5,seed.z),wire);
         float size=mix(1.2+seed.x*1.6,3.6+4.*seed.x,pearl);
         size=mix(size,16.+seed.x*31.+twinkle*12.,halo);
-        gl_PointSize=max(1.55,size*unit*(1.+shape.y*.49));
+        gl_PointSize=max(1.55,size*unit*(1.+shape.y*mix(.10,.40,smoothstep(.48,1.7,aspect))));
         float nearSide=smoothstep(-1.1,1.6,p.z);
         float face=mix(.18+.82*nearSide,.71,1.-shape.x);
         float gold=smoothstep(1.-seed.w-.11,1.-seed.w+.10,warmth*1.3-.15);
@@ -135,7 +145,8 @@ export function stardust(uniforms) {
         power=mix(power,.32+.78*wave+1.3*twinkle,halo);
         power*=1.+1.12*sin(gold*3.14159)+.72*(1.-smoothstep(.0,.09,age));
         power*=1.+gold*shape.x*(.41-.15*halo);
-        power*=mix(1.,.39+.46*seed.y,shape.y);
+        float density=mix(.30,.83,smoothstep(.28,1.7,aspect));
+        power*=mix(1.,(.31+.49*seed.y)*mix(density,.96,halo),shape.y);
         lamp=vec2(formed*face*power,halo);
       }`,
     fragmentShader:`

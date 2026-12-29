@@ -81,8 +81,11 @@ export function dress(world,uniforms) {
         const r=(2.47+.12*Math.sin(i*6.8))*(1-(y-.44)/6.18)**.87
         const g=tau*f+size*91+angle.value*.37+turn.value*.63
         const radius=2.29+.39*Math.cos(7*i+size*99)
-        pose.position.set(w.x*r*Math.sin(a)+w.z*radius*Math.sin(g),
-          w.x*y+w.z*(3.37+radius*Math.cos(g)),w.x*r*Math.cos(a)+.36*w.z)
+        const flight=w.y*(w.x+w.z)
+        const reach=w.x*r+flight*(6+2*Math.cos(i))
+        pose.position.set(reach*Math.sin(a)+w.z*radius*Math.sin(g),
+          w.x*y+w.z*(3.37+radius*Math.cos(g))+flight*(y+2.8),
+          reach*Math.cos(a)+.36*w.z)
         const near=1-w.x*(1-T.MathUtils.smoothstep(Math.cos(a),-.32,.56))
         const reveal=T.MathUtils.smoothstep(warmth.value,.73-.14*y,.95-.14*y)
         const scale=size*reveal*(w.x+.77*w.z)*(.41+.52*near)*(1.07-f*.31)
