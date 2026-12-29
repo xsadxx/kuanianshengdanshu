@@ -21,7 +21,7 @@ const engine=`async function bytes(encoded) {
     wasmBinaryPath:URL.createObjectURL(new Blob([await bytes('${packed(vision+'wasm/vision_wasm_module_internal.wasm')}')],{type:'application/wasm'}))
   }`)
   .replace("modelAssetPath:'hand_landmarker.task'",`modelAssetBuffer:await bytes('${packed('web/hand_landmarker.task')}')`)
-if (/FilesetResolver|modelAssetPath|from '\.\//.test(engine)) throw Error('Unbundled tracker resource')
+if (/FilesetResolver|modelAssetPath|\.\/vision\//.test(engine)) throw Error('Unbundled tracker resource')
 
 const files={
   'aurora/three.core.min.js':'node_modules/three/build/three.core.min.js',

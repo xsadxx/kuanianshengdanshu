@@ -1,7 +1,6 @@
-import { FilesetResolver, HandLandmarker } from './vision/vision_bundle.mjs'
-
 // Detection is synchronous. Only one transferred bitmap is in flight at a time.
 async function start() {
+  const { FilesetResolver, HandLandmarker }=await import('./vision/vision_bundle.mjs')
   const files=await FilesetResolver.forVisionTasks(new URL('./vision',self.location.href).href,true)
   const tracker=await HandLandmarker.createFromOptions(files,{
     baseOptions:{modelAssetPath:'hand_landmarker.task',delegate:'CPU'},
