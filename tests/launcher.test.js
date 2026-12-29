@@ -27,7 +27,16 @@ test('Windows launches the local tree or opens the standalone file if the runtim
       return result.stdout.trim()
     }
     assert.equal(run(process.env),'PORTABLE')
-    for(const file of ['three/build/three.module.min.js','@mediapipe/tasks-vision/vision_bundle.mjs']){
+    const files=[
+      'three/build/three.module.min.js',
+      '@mediapipe/tasks-vision/vision_bundle.mjs',
+      'three/build/three.core.min.js',
+      'three/examples/jsm/environments/RoomEnvironment.js',
+      'three/examples/jsm/utils/BufferGeometryUtils.js',
+      '@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.js',
+      '@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm'
+    ]
+    for(const file of files){
       const path=join(folder,'node_modules',file)
       mkdirSync(dirname(path),{recursive:true})
       writeFileSync(path,'')
@@ -35,6 +44,12 @@ test('Windows launches the local tree or opens the standalone file if the runtim
     const script=join(folder,'serve.mjs')
     writeFileSync(script,"console.log(process.argv[2])")
     assert.equal(run(process.env),'--open')
+    for(const file of files){
+      const path=join(folder,'node_modules',file)
+      rmSync(path)
+      assert.equal(run(process.env),'PORTABLE',file)
+      writeFileSync(path,'')
+    }
     const noNode={...process.env}
     noNode[Object.keys(noNode).find(k=>k.toLowerCase()==='path')]=join(process.env.SystemRoot,'System32')
     assert.equal(run(noNode),'PORTABLE')
