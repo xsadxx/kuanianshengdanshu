@@ -34,6 +34,8 @@ SOFTWARE.
 
 `web/winter.png` 是为本地预览生成的 12 张冬日示例图。未使用用户的私人照片。
 
+`web/winter-lights.mp3` 是为本页生成的 64 秒纯音乐《冬夜微光》，由钢琴、弦乐和钟琴演奏。使用 OpenAI 音频生成工具制作，经过淡入淡出和 MP3 转码。
+
 手势识别使用 [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe/tree/master/mediapipe/tasks/web/vision) 1.5.0 和 Google 发布的 [Hand Landmarker float16 v1 模型](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task)。根据官方示例调整为本地双手视频识别。运行库使用 Apache 2.0 许可，完整声明见 `node_modules/@mediapipe/tasks-vision/LICENSE` 和 `NOTICE`。
 
 界面 SVG 图标来自 [Lucide](https://github.com/lucide-icons/lucide)，保留其许可声明。

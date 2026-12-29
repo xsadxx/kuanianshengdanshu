@@ -3,5 +3,6 @@
 *.png binary
 *.jpg binary
 *.mp4 binary
+*.mp3 binary
 *.ttf binary
 *.task binary

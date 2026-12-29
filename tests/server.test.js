@@ -25,6 +25,23 @@ test('three and the local photo atlas load without a CDN', async t => {
   }
 })
 
+test('the built-in music and portable template load locally without exposing other outputs', async t => {
+  const server = winterServer().listen(0, '127.0.0.1')
+  t.after(() => server.close())
+  await once(server, 'listening')
+  const url = 'http://127.0.0.1:' + server.address().port
+  const track = await fetch(url + '/winter-lights.mp3')
+  assert.equal(track.headers.get('content-type'), 'audio/mpeg')
+  assert.equal(Buffer.from(await track.arrayBuffer()).subarray(0, 3).toString(), 'ID3')
+  const template = await fetch(url + '/Aurora-Christmas.html')
+  assert.equal(template.status, 200)
+  assert.match(template.headers.get('content-type'), /text\/html/)
+  assert.ok((await template.text()).includes('id="engine"'))
+  for (const path of ['/outputs/Aurora-Christmas.html', '/Christmas-Preview.jpg', '/outputs/Memory-Flight.jpg']) {
+    assert.equal((await fetch(url + path)).status, 404, path)
+  }
+})
+
 test('only the local camera and the required on-device hand tracker assets are enabled', async t => {
   const server = winterServer().listen(0, '127.0.0.1')
   t.after(() => server.close())

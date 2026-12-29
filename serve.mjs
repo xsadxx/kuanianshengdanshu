@@ -19,6 +19,7 @@ const mime = {
   '.wasm': 'application/wasm',
   '.task': 'application/octet-stream',
   '.png': 'image/png',
+  '.mp3': 'audio/mpeg',
   '.ttf': 'font/ttf',
   '.svg': 'image/svg+xml'
 }
@@ -31,7 +32,9 @@ export function winterServer() {
     if (!type || !/^\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+$/.test(name)) {
       return res.writeHead(404).end()
     }
-    const file = vision.has(name)
+    const file = name === '/Aurora-Christmas.html'
+      ? join(root, 'outputs', 'Aurora-Christmas.html')
+      : vision.has(name)
       ? join(root, 'node_modules/@mediapipe/tasks-vision', vision.get(name))
       : join(root, name.startsWith('/three/') ? 'node_modules' : 'web', name)
     try {
