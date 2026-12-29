@@ -5,6 +5,8 @@ import { stardust } from './constellation.js'
 import { lake, snowfall } from './lake.js'
 import { greeting } from './greeting.js'
 import { photoOrbs } from './orbs.js'
+import { dress } from './ornaments.js'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 export async function createStage(canvas) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
@@ -27,6 +29,17 @@ export async function createStage(canvas) {
   art.add(world)
   world.add(stardust(u),ripples(u))
   const fly=comet(world,u)
+  const ornaments=dress(world,u)
+  const pmrem=new T.PMREMGenerator(renderer)
+  const room=new RoomEnvironment()
+  art.environment=pmrem.fromScene(room,.035).texture
+  room.dispose()
+  pmrem.dispose()
+  const key=new T.DirectionalLight(0xffe2b9,2.23)
+  key.position.set(-5,6,4)
+  const rim=new T.DirectionalLight(0xffda9f,2.77)
+  rim.position.set(4,1,-3)
+  art.add(key,rim,new T.HemisphereLight(0xffedd8,0x9c623c,1.07))
   const origin=new T.Vector3()
 
   function fit(width,height,ratio) {
@@ -59,6 +72,7 @@ export async function createStage(canvas) {
     u.opacity.value=snow
     u.waterline.value=.5+.5*origin.set(0,0,0).project(camera).y
     fly(f)
+    ornaments()
     photos.arrange(camera,frame)
     text.visible=f.lettering>0
     u.pixels.value=reflection.height

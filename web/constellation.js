@@ -27,7 +27,7 @@ export function constellation() {
     for (let j=0;j<branches;j++) {
       const a = tau*j/branches + k*2.4 + .14*rand()
       const radius = 2.55 * (1-u)**.84 * (.87+.18*rand())
-      const y = .37 + k*.388 + .15*rand()
+      const y = .37 + k*.399 + .15*rand()
       const bend = (rand()-.5)*.28
       const tips = 12+Math.ceil(radius*5)
       for (let q=0; q<tips; q++) {
@@ -116,14 +116,14 @@ export function stardust(uniforms) {
         float face=mix(.18+.82*nearSide,.71,1.-shape.x);
         float gold=smoothstep(1.-seed.w-.11,1.-seed.w+.10,warmth*1.3-.15);
         vec3 ice = mix(vec3(.23,.49,.88),vec3(.83,.92,1.),seed.y);
-        vec3 green=mix(vec3(.045,.29,.235),vec3(.34,.87,.68),seed.x);
+        vec3 green=mix(vec3(.035,.43,.21),vec3(.22,.98,.67),seed.x);
         vec3 amber=mix(vec3(1.,.46,.09),vec3(1.,.94,.75),seed.y);
         vec3 festive=mix(green,amber,smoothstep(.55,.62,seed.y));
         if(seed.y<.056) festive=vec3(.99,.055,.085);
         if(pearl+halo>.5) festive=seed.y<.15 && wire<.5 ? vec3(.38,1.,.82) : amber;
-        festive=mix(festive,vec3(1.,.16+.45*seed.y,.37+.33*seed.y),shape.w*(1.-.68*halo));
+        festive=mix(festive,vec3(1.,.16+.45*seed.y,.37+.33*seed.y),shape.w*(1.-.58*halo));
         tint=mix(ice,festive,gold);
-        float power=mix(.14+.24*wave+.28*twinkle,.43+.59*wave+.42*twinkle,pearl);
+        float power=mix(.19+.28*wave+.31*twinkle,.43+.59*wave+.42*twinkle,pearl);
         power=mix(power,.32+.78*wave+1.3*twinkle,halo);
         power*=1.+1.65*sin(gold*3.14159)+.72*(1.-smoothstep(.0,.09,age));
         power*=mix(1.,.48+.55*seed.y,shape.y);

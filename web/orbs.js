@@ -50,9 +50,9 @@ function lens(atlas,tile,time) {
         image+=vec3(1.,.95,.83)*(.31*exp(-abs(r-.846)*48.)+spec*exp(-abs(r-.73)*9.));
         image+=vec3(.4,.61,.83)*.35*smoothstep(.09,.98,p.y);
         vec3 color=mix(image,gold,smoothstep(.89-aa,.89+aa,r));
-        float glow=(.63+spec)*exp(-4.1*abs(1.0-r));
+        float glow=(.54+.57*spec)*exp(-4.1*abs(1.0-r));
         float point=exp(-length(p-vec2(-.71,.69))*8.);
-        color+=vec3(1.,.92,.64)*point;
+        color+=vec3(.68,.56,.34)*point;
         float alpha=mix(glow,1.,edge);
         gl_FragColor=vec4(color,light*alpha);
       }`
@@ -94,7 +94,7 @@ export function photoOrbs(world,atlas,uniforms) {
       love.copy(heart).applyAxisAngle(axis,turn.value)
       mesh.position.set(Math.sin(bearing)*r,y+.044*bob,Math.cos(bearing)*r)
         .multiplyScalar(w.x).addScaledVector(cloud,w.y).addScaledVector(garland,w.z).addScaledVector(love,w.w)
-      const treeSize=(.465-.019*y)*(.69+.31*near)
+      const treeSize=(.402-.017*y)*(.69+.31*near)
       const cloudSize=Math.min(1.3,span.value*widthScale*.174)*(.88+.13*Math.cos(i*5.42))
       const diameter=reveal*(widthScale*(treeSize*w.x+.55*w.z+.49*w.w)+cloudSize*w.y)
       mesh.material.uniforms.diameter.value=diameter

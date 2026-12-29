@@ -1,9 +1,8 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { crownRadius } from './pine.js'
+import { tau } from './flight.js'
 
-const gold = 0xffc460, red = 0xc91625, evergreen = 0x0b4864
-const tau = Math.PI * 2
+const gold = 0xffc152, red = 0xe51a29, evergreen = 0x079366
 
 function painted(geo, hex) {
   const color = new T.Color(hex)
@@ -32,59 +31,69 @@ function bell() {
   ])
 }
 
-function candy() {
-  const path = new T.CatmullRomCurve3([
-    new T.Vector3(-.17,-.62,0),new T.Vector3(-.17,.12,0),new T.Vector3(-.16,.36,0),
-    new T.Vector3(0,.52,0),new T.Vector3(.18,.46,0),new T.Vector3(.235,.31,0)
+function bow(color) {
+  const loops=[]
+  for (const side of [-1,1]) {
+    const path=new T.CatmullRomCurve3([
+      new T.Vector3(0,.39,0),new T.Vector3(.16*side,.56,0),
+      new T.Vector3(.29*side,.54,0),new T.Vector3(.22*side,.43,0),
+      new T.Vector3(0,.39,0)
+    ])
+    loops.push(painted(new T.TubeGeometry(path,22,.033,6),color))
+  }
+  loops.push(painted(new T.SphereGeometry(.079,12,8).translate(0,.414,0),color))
+  return mergeGeometries(loops)
+}
+
+function gift(color) {
+  return mergeGeometries([
+    painted(new T.BoxGeometry(.72,.63,.72),color),
+    painted(new T.BoxGeometry(.79,.136,.79).translate(0,.295,0),color),
+    painted(new T.BoxGeometry(.123,.68,.8).translate(0,.029,0),gold),
+    painted(new T.BoxGeometry(.8,.685,.123).translate(0,.029,0),gold),
+    bow(gold)
   ])
-  const cane = painted(new T.TubeGeometry(path,120,.068,12,false),0xfff3dc)
-  const { color, uv } = cane.attributes
-  const scarlet = new T.Color(red)
-  for (let i = 0; i < uv.count; i++) {
-    if ((uv.getX(i)*10 + uv.getY(i))%1 < .45) color.setXYZ(i,scarlet.r,scarlet.g,scarlet.b)
-  }
-  return cane
 }
 
-function smallStar() {
-  const shape = new T.Shape()
-  for (let i = 0; i < 10; i++) {
-    const angle = Math.PI/2 + i*Math.PI/5
-    const r = i%2 ? .235 : .5
-    const x = Math.cos(angle)*r, y = Math.sin(angle)*r
-    if (i) shape.lineTo(x,y)
-    else shape.moveTo(x,y)
-  }
-  shape.closePath()
-  return painted(new T.ExtrudeGeometry(shape, {
-    depth:.07, bevelSegments:2, bevelSize:.024, bevelThickness:.025
-  }).center(),gold)
-}
-
-export function dress(tree) {
-  const rand = T.MathUtils.seededRandom
-  rand(1225)
-  const pose = new T.Object3D()
-  const sets = [
-    [ball(red),24,.62,.288], [ball(gold),32,.76,.196], [ball(evergreen),13,.69,.235],
-    [ball(0xffedd0),20,.48,.15], [bell(),10,.72,.343], [candy(),9,.15,.345],
-    [smallStar(),10,.56,.253]
+export function dress(world,uniforms) {
+  const pose=new T.Object3D(), color=new T.Color()
+  const sets=[
+    [ball(red),17,.245,.52],[ball(evergreen),11,.208,.52],[ball(gold),26,.142,.79],
+    [bell(),7,.308,.68],[gift(red),4,.415,.41],[gift(evergreen),3,.385,.43]
   ]
-  for (const [geometry,count,metalness,size] of sets) {
-    const material = new T.MeshStandardMaterial({
-      vertexColors:true,metalness,roughness:metalness > .6 ? .2 : .36
-    })
-    const mesh = new T.InstancedMesh(geometry,material,count)
-    for (let i=0; i<count; i++) {
-      const a = i*2.4 + size*132
-      const y = .72 + (i + rand()*.48)/count * 5.06
-      const r = crownRadius(y) + .012 + rand()*.082
-      pose.position.set(r*Math.sin(a),y,r*Math.cos(a))
-      pose.scale.setScalar(size*(.77+.43*rand())*(1.16-y*.07))
-      pose.rotation.set(0,a,(rand()-.5)*.85)
-      pose.updateMatrix()
-      mesh.setMatrixAt(i,pose.matrix)
+  const groups=sets.map(([geometry,count,size,metalness])=>{
+    const material=new T.MeshStandardMaterial({vertexColors:true,metalness,roughness:.225})
+    const mesh=new T.InstancedMesh(geometry,material,count)
+    mesh.frustumCulled=false
+    world.add(mesh)
+    return {mesh,size}
+  })
+  return ()=>{
+    const {shape,time,angle,warmth,turn}=uniforms
+    const w=shape.value
+    for (const {mesh,size} of groups) {
+      mesh.visible=warmth.value>0 && w.x+w.z>.001
+      if(!mesh.visible) continue
+      for(let i=0;i<mesh.count;i++) {
+        const f=(i+.6)/mesh.count
+        const y=.48+f*(size>.35?4.22:5.16)
+        const a=i*2.4+size*98+angle.value
+        const r=(2.47+.12*Math.sin(i*6.8))*(1-(y-.44)/6.18)**.87
+        const g=tau*f+size*91+angle.value*.37+turn.value*.63
+        const radius=2.29+.41*Math.cos(7*a)
+        pose.position.set(w.x*r*Math.sin(a)+w.z*radius*Math.sin(g),
+          w.x*y+w.z*(3.37+radius*Math.cos(g)),w.x*r*Math.cos(a)+.36*w.z)
+        const near=1-w.x*(1-T.MathUtils.smoothstep(Math.cos(a),-.32,.56))
+        const reveal=T.MathUtils.smoothstep(warmth.value,.73-.14*y,.95-.14*y)
+        const scale=size*reveal*(w.x+w.z)*(.55+.45*near)*(1.21-f*.38)
+        pose.scale.setScalar(scale)
+        pose.rotation.set(.21,a*.75,.36*Math.sin(i*4.4+time.value*.71))
+        pose.updateMatrix()
+        mesh.setMatrixAt(i,pose.matrix)
+        mesh.setColorAt(i,color.setScalar(.11+near*.94))
+      }
+      mesh.instanceMatrix.needsUpdate=true
+      mesh.instanceColor.needsUpdate=true
     }
-    tree.add(mesh)
   }
 }
