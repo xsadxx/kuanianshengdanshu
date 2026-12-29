@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node serve.mjs --open",
+    "bundle": "node bundle.mjs",
     "test": "node --test"
   },
   "dependencies": {
