@@ -68,14 +68,14 @@ export async function createStage(canvas) {
     u.head.value=(seconds>=landing ? 1.06 : f.u)
     u.flare.value=f.flare
     u.warmth.value=f.warmth
-    u.lettering.value=f.lettering*(1-u.shape.value.y)
+    u.lettering.value=f.lettering
     u.span.value=camera.aspect*height/widthScale
     u.opacity.value=snow
     u.waterline.value=.5+.5*origin.set(0,0,0).project(camera).y
     fly(f)
     ornaments()
     photos.arrange(camera,frame,orbitTime)
-    text.visible=u.lettering.value>0
+    text.visible=u.lettering.value>0 && u.shape.value.y<1
     u.pixels.value=reflection.height
     renderer.setRenderTarget(reflection)
     renderer.clear()

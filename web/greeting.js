@@ -29,10 +29,11 @@ export async function greeting(uniforms) {
       varying vec2 v;
       uniform sampler2D ink;
       uniform float lettering;
+      uniform vec4 shape;
       void main(){
         vec4 color=texture2D(ink,v);
         float d=lettering*1.25-.06-v.x-.038*(1.-v.y);
-        color.a*=smoothstep(-.10,.02,d);
+        color.a*=smoothstep(-.10,.02,d)*(1.-smoothstep(0.,.52,shape.y));
         color.rgb+=.42*exp(-abs(d)*15.);
         gl_FragColor=color;
       }`
