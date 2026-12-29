@@ -2,7 +2,7 @@ import { capture } from './capture.js'
 import { gestures } from './gestures.js'
 
 const ui=id=>document.getElementById(id)
-const help='一加 15 可在 Windows 设置 → 蓝牙和设备 → 移动设备中开启“用作连接的相机”'
+const help='在“移动设备”中选择一加 15，开启“用作连接的相机”'
 const errors={
   NotAllowedError:'相机权限未开启。请在浏览器地址栏允许相机，或用 Edge 打开本地网页。',
   NotFoundError:'没有可用的摄像头，或连接已断开。'+help,
@@ -41,6 +41,7 @@ export function handPanel(onGesture) {
   const panel=ui('hands'),toggle=ui('gesture'),start=ui('startHands'),camera=ui('devices')
   const video=ui('preview'),joints=ui('joints'),label=ui('handState'),notice=ui('notice')
   const media=navigator.mediaDevices
+  ui('pair').hidden=!/Windows/i.test(navigator.userAgent)
   let stop,track,refresh=0
   const supported=media?.getUserMedia && video.requestVideoFrameCallback
   function details(show) {
@@ -114,8 +115,11 @@ export function handPanel(onGesture) {
       },
       ready() {
         panel.classList.add('live')
+        panel.scrollTop=0
         label.textContent='请抬手'
-        notice.textContent=/OBS Virtual Camera/i.test(track.label) ? '当前为 OBS 虚拟相机。'+help : ''
+        const virtual=/OBS Virtual Camera/i.test(track.label)
+        notice.textContent=virtual ? '当前为 OBS 虚拟相机。'+help : ''
+        details(virtual)
       },
       muted(muted) {
         if(muted) {

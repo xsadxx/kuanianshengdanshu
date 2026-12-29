@@ -36,7 +36,7 @@
   <aside id="hands" aria-label="隔空手势" inert>
     <div class="camera-bar">
       <strong id="handState" role="status">隔空手势</strong>
-      <button id="instructions" title="手势说明" aria-label="手势说明" aria-controls="guide" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /><path d="M12 17h.01" /></svg></button>
+      <button id="instructions" title="选择相机与手势说明" aria-label="手势说明" aria-controls="guide devices" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /><path d="M12 17h.01" /></svg></button>
       <button id="endHands" title="关闭手势" aria-label="关闭手势"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg></button>
     </div>
     <div class="feed">
@@ -46,6 +46,7 @@
     </div>
     <select id="devices" aria-label="选择摄像头"><option value="">默认摄像头</option></select>
     <p id="notice" role="status"></p>
+    <a id="pair" href="ms-settings:mobile-devices">打开 Windows 移动设备设置</a>
     <dl id="guide">
       <dt>张掌 / 握拳</dt><dd>展开 / 收回</dd>
       <dt>左右移动</dt><dd>旋转场景</dd>
