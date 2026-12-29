@@ -28,9 +28,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-运行库及几何体、环境贴图组件来自 [Three.js r180](https://github.com/mrdoob/three.js/tree/r180)，使用 MIT 许可，完整许可见 `node_modules/three/LICENSE`。
+运行库、几何体和环境贴图组件来自 [Three.js r180](https://github.com/mrdoob/three.js/tree/r180)。点云的自定义顶点属性与着色器基于 [Three.js 示例](https://github.com/mrdoob/three.js/blob/r180/examples/webgl_custom_attributes_points2.html) 调整。使用 MIT 许可，完整许可见 `node_modules/three/LICENSE`。
 
-`web/winter.png` 是为本地预览生成的 12 张冬日示例图，`web/alpine.png` 为生成的雪山村落远景。未使用用户的私人照片。
+[星光绕树](https://www.douyin.com/video/7712406250767633690) 和 [粒子圣诞树教程](https://www.douyin.com/video/7715702410706013450) 用作视觉参考。形态与照片球交互参考 [拾光圣诞](https://github.com/Iris-change/shiguang-christmas-tree) 的公开说明。未打包该项目的脚本、图片、技能包或视频内容。
+
+`web/winter.png` 是为本地预览生成的 12 张冬日示例图。未使用用户的私人照片。
 
 界面 SVG 图标来自 [Lucide](https://github.com/lucide-icons/lucide)，保留其许可声明。
 

@@ -1,10 +1,11 @@
 * { box-sizing: border-box }
-[hidden] { display: none !important }
+[hidden], .intro #replay, .intro #album, body:not(.intro) #skip { display: none }
+:root { color-scheme: dark; --cream: #fff1c9 }
 body {
   margin: 0;
-  background: #0a3133;
-  color: #fff2d2;
-  font: 14px "Microsoft YaHei", sans-serif;
+  background: #040819;
+  color: #e6efff;
+  font: 14px "Microsoft YaHei", "PingFang SC", sans-serif;
   user-select: none;
   overflow: hidden;
 }
@@ -14,117 +15,150 @@ body {
   height: 100dvh;
   touch-action: none;
   cursor: grab;
-  animation: arrive 380ms ease-out;
+  animation: arrive 340ms ease-out;
 }
 #scene:active { cursor: grabbing }
+#scene.pick { cursor: pointer }
 header {
   position: fixed;
-  inset: max(24px, 4.1vh) 3.1vw auto;
-  display: flex;
-  align-items: start;
-  justify-content: space-between;
-  pointer-events: none;
-  animation: arrive 340ms ease-out;
-  transition: transform 300ms, opacity 240ms;
-}
-.brand { text-shadow: 0 2px 18px #0b2628a1 }
-h1 {
-  font: 500 clamp(30px, 2.55vw, 56px)/1.23 "STSong", "SimSun", serif;
-  letter-spacing: .17em;
-  margin: 0;
-}
-.brand span {
-  display: block;
-  margin-top: .9em;
-  font: clamp(9px, .76vw, 16px)/1 Georgia, serif;
-  letter-spacing: .29em;
-  color: #e5d5af;
-}
-nav {
+  inset: max(16px,env(safe-area-inset-top)) 2.4vw auto;
   display: flex;
   align-items: center;
-  gap: 9px;
-  pointer-events: auto;
+  justify-content: space-between;
+  transition: transform 300ms, opacity 270ms;
+  animation: arrive 300ms ease-out;
 }
+nav, footer { display: flex; align-items: center; justify-content: center }
 button {
-  cursor: pointer;
+  appearance: none;
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: .6em;
-  min-width: 42px;
-  height: 42px;
-  padding: 0;
-  border: 1px solid #ffefc526;
-  border-radius: 40px;
-  background: #071e2ac7;
-  color: #f1eddd;
+  cursor: pointer;
+  color: inherit;
   font: inherit;
-  transition: transform 150ms ease, opacity 160ms ease;
+  letter-spacing: .08em;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  opacity: .75;
+  transition: transform 150ms, opacity 150ms;
+  -webkit-tap-highlight-color: transparent;
 }
-button:has(span) { padding: 0 20px }
 button svg {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   stroke: currentColor;
   stroke-width: 1.65;
   stroke-linecap: round;
   stroke-linejoin: round;
   fill: none;
-  transition: opacity 150ms ease, transform 150ms ease;
+  transition: opacity 150ms, transform 150ms;
 }
-.on { position: absolute; opacity: 0; transform: scale(.72) }
+button .on, .active .off { position: absolute; opacity: 0; transform: scale(.72) }
 .active .on { position: static; opacity: 1; transform: scale(1) }
-.active .off { position: absolute; opacity: 0; transform: scale(.72) }
-button[aria-pressed=false] { opacity: .58 }
-button:focus-visible { outline: 2px solid #ffe0a1; outline-offset: 3px }
-@media (hover: hover) {
-  button:hover { transform: scale(1.045); background: #0b2330ef }
+button:focus-visible { outline: 2px solid var(--cream); outline-offset: 1px; border-radius: 6px }
+header button { text-shadow: 0 1px 4px #020612 }
+#replay, #skip { font-size: 13px; opacity: .84; animation: arrive 270ms ease-out }
+#replay { color: var(--cream) }
+#snow[aria-pressed=false] { opacity: .34 }
+.clean header, .intro:not(.awake) header:not(:focus-within) {
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-10px);
 }
-button:active { transform: scale(.94) }
-.clean header { transform: translateY(-12px); opacity: 0 }
-.clean nav { pointer-events: none }
 #dock {
   position: fixed;
-  inset: auto 0 max(3.6vh,env(safe-area-inset-bottom)) 0;
-  width: fit-content;
+  inset: auto 0 max(1.9dvh,env(safe-area-inset-bottom)) 0;
   margin: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 44px;
-  background: #071b29da;
-  border: 1px solid #e6d4ad44;
-  box-shadow: 0 5px 24px #011e2261;
-  transition: opacity 240ms, transform 300ms;
-  animation: arrive 340ms ease-out;
+  width: fit-content;
+  gap: clamp(8px,1.25vw,26px);
+  transition: opacity 320ms, transform 360ms;
 }
-#dock button { height: 44px; min-width: 44px; border: 0; background: transparent }
-#dock #expand {
-  background: linear-gradient(115deg,#fff0d2,#eabf7e);
-  color: #432f1b;
-  padding: 0 24px;
-  letter-spacing: .06em;
-  font-weight: 500;
+#dock::before, #dock::after {
+  content: "";
+  width: clamp(18px,5vw,96px);
+  height: 1px;
+  background: linear-gradient(90deg,transparent,#efce8159);
 }
+#dock::after { transform: rotate(180deg) }
+#dock button { min-width: 74px; font-size: clamp(13px,1.45vh,17px); text-shadow: 0 1px 5px #030819 }
+#dock button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 2px;
+  height: 1px;
+  background: linear-gradient(90deg,transparent,#f2cb74,transparent);
+  transition: transform 230ms, opacity 230ms;
+  transform: scaleX(.15);
+  opacity: 0;
+}
+#dock [aria-pressed=true] { color: #ffe1a2; opacity: 1 }
+#dock [aria-pressed=true]::after { transform: scaleX(1); opacity: 1 }
+.intro #dock, .clean #dock { pointer-events: none; transform: translateY(12px); opacity: 0 }
+dialog {
+  background: transparent;
+  border: 0;
+  max-width: 100vw;
+  max-height: 100dvh;
+  overflow: visible;
+  padding: 0;
+  color: var(--cream);
+}
+dialog::backdrop { background: #010310ab; animation: dim 260ms ease-out }
+dialog.closing::backdrop { animation: lighten 230ms ease-out }
+article { position: relative }
+.gilt {
+  width: min(80vw,72dvh,520px);
+  padding: clamp(8px,1.25vmin,14px);
+  border: 1px solid #fff1c5;
+  background: linear-gradient(133deg,#855621,#ffe9a8 12%,#d79538 26%,#fbebb0 52%,#b07231 74%,#ffecb3 93%,#bc7432);
+  box-shadow: inset 0 0 0 2px #9d6125, inset 0 0 0 4px #ffe3a3, 0 12px 40px #010309ad;
+}
+#photo {
+  aspect-ratio: 9/8;
+  background: url(winter.png) no-repeat;
+  background-size: 400% 300%;
+  box-shadow: 0 0 0 1px #ffe5a0, 0 0 0 3px #6f3d13, inset 0 0 13px #0a050a8c;
+}
+.holly { position: absolute; width: 24%; left: -8%; top: -9%; pointer-events: none }
+.holly.opposite { left: auto; top: auto; bottom: -9%; right: -8%; transform: rotate(180deg) }
+#close {
+  position: absolute;
+  right: -14px;
+  top: -14px;
+  border-radius: 50%;
+  background: #0c1124;
+  border: 1px solid #f4de9c;
+  opacity: 1;
+}
+footer { margin-top: 14px; gap: 1.2rem }
+#count { font: 16px Georgia,serif; letter-spacing: .15em }
 #right svg { transform: rotate(180deg) }
-.clean #dock { pointer-events: none; transform: translateY(12px); opacity: 0 }
 #error { position: fixed; inset: 45% 12% auto; text-align: center }
-@keyframes arrive {
-  from { opacity: 0; transform: scale(.98) }
-  to { opacity: 1; transform: scale(1) }
+@keyframes arrive { from { opacity: 0; transform: scale(.96) } }
+@keyframes dim { from { opacity: 0 } }
+@keyframes lighten { to { opacity: 0 } }
+@media (hover: hover) {
+  button:hover, #replay:hover, #skip:hover { opacity: 1; transform: scale(1.07) }
 }
-@media (max-width: 700px), (pointer: coarse) {
-  button { min-width: 44px; height: 44px }
-  button:has(span) { padding: 0 }
-  nav { gap: 4px }
-  nav span { display: none }
-  header { inset: max(16px,env(safe-area-inset-top)) 4vw auto }
-  h1 { font-size: clamp(19px, 6vw, 30px) }
-  .brand span { font-size: clamp(6px, 1.75vw, 9px) }
+button:active { transform: scale(.92) }
+@media (max-width: 620px) {
+  header { inset: max(8px,env(safe-area-inset-top)) 3vw auto }
+  #dock { gap: 0; width: 100% }
+  #dock::after, #dock::before { display: none }
+  #dock button { flex-direction: column; gap: 5px; height: 54px; min-width: 22vw; font-size: 12px }
+  #replay, #skip { gap: .36em; font-size: 12px; letter-spacing: .03em }
+}
+@media (max-height: 570px) {
+  header { inset: 2px 2vw auto }
+  #dock { bottom: 0; gap: 12px }
+  #dock button { flex-direction: row; gap: .4em; height: 44px; font-size: 12px }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important }
+  *, *::before, *::after, dialog::backdrop { animation: none !important; transition: none !important }
 }
