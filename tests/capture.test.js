@@ -1,0 +1,93 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { setImmediate as tick } from 'node:timers/promises'
+import { capture } from '../web/capture.js'
+
+function camera(t) {
+  const state={sent:[],received:[],errors:[],closed:0}
+  const track={stop(){state.closed++}}
+  const video={videoWidth:1280,videoHeight:720,readyState:4,async play(){},
+    requestVideoFrameCallback(fn){state.next=fn;return 5},
+    cancelVideoFrameCallback(id){assert.equal(id,5);state.next=null}}
+  const stream={getVideoTracks:()=>[track]}
+  const access=Promise.withResolvers()
+  const saved=Object.getOwnPropertyDescriptor(navigator,'mediaDevices')
+  Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{
+    getUserMedia(options){state.options=options;return access.promise}
+  }})
+  globalThis.createImageBitmap=async (_,size)=>size
+  globalThis.Worker=class {
+    constructor(){state.worker=this}
+    postMessage(message){state.sent.push(message)}
+    terminate(){state.terminated=true}
+  }
+  t.after(()=>{
+    delete globalThis.Worker
+    delete globalThis.createImageBitmap
+    if(saved) Object.defineProperty(navigator,'mediaDevices',saved)
+    else delete navigator.mediaDevices
+  })
+  const stop=capture(video,'phone',{
+    connected(input){assert.equal(input,track)},
+    ready(){state.ready=true},
+    muted(flag){state.muted=flag},
+    result(data,aspect){state.received.push([data,aspect])},
+    failed(error){state.errors.push(error.name)}
+  })
+  return {state,stop,video,track,access,stream}
+}
+
+test('cancelled permission request releases late video without starting inference',async t=>{
+  const {state,access,stop,stream}=camera(t)
+  assert.equal(state.options.audio,false)
+  assert.deepEqual(state.options.video.deviceId,{exact:'phone'})
+  stop()
+  access.resolve(stream)
+  await tick()
+  assert.equal(state.closed,1)
+  assert.equal(state.worker,undefined)
+})
+
+test('one frame at a time, no muted input and full cleanup when the phone disconnects',async t=>{
+  const {state,access,stream,track,video,stop}=camera(t)
+  access.resolve(stream)
+  await tick()
+  state.worker.onmessage({data:{ready:true}})
+  state.next()
+  await tick()
+  assert.equal(state.sent.length,1)
+  assert.deepEqual(state.sent[0].image,{resizeWidth:720,resizeHeight:405})
+  state.worker.onmessage({data:{landmarks:[]}})
+  assert.deepEqual(state.received,[[{landmarks:[]},16/9]])
+  track.muted=true
+  track.onmute()
+  state.next()
+  await tick()
+  assert.equal(state.sent.length,1)
+  assert.equal(state.muted,true)
+  track.onended()
+  stop()
+  assert.equal(state.closed,1)
+  assert.equal(state.next,null)
+  assert.equal(video.srcObject,null)
+  assert.equal(state.terminated,true)
+  assert.deepEqual(state.errors,['NotFoundError'])
+})
+
+test('permission denied and model errors never leave the camera running',async t=>{
+  const {state,access}=camera(t)
+  access.reject(new DOMException('Denied','NotAllowedError'))
+  await tick()
+  assert.deepEqual(state.errors,['NotAllowedError'])
+  assert.equal(state.worker,undefined)
+})
+
+test('a model failure stops the active video track',async t=>{
+  const {state,access,stream}=camera(t)
+  access.resolve(stream)
+  await tick()
+  state.worker.onmessage({data:{error:'missing model'}})
+  assert.equal(state.closed,1)
+  assert.equal(state.terminated,true)
+  assert.deepEqual(state.errors,['Error'])
+})
