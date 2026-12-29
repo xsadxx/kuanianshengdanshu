@@ -127,8 +127,8 @@ export function lake(uniforms,reflection) {
         float purpleMix=clamp(.45+.34*sin(a*8.+t*.4)+y*2.9+.51*layer-.32,0.,1.);
         vec3 tint=mix(mint,purple,purpleMix);
         tint=mix(tint,vec3(.11,.36,.97),.45*smoothstep(.008,.09,abs(y)));
-        float beam=.13*fold+.145*light*ribbons+.118*fine;
-        float place=smoothstep(.07,.47,x)*(.72+.34*sin(a*9.+t));
+        float beam=.13*fold+.21*light*ribbons+.118*fine;
+        float place=smoothstep(.07,.47,x)*(.8+.24*sin(a*9.+t));
         return tint*beam*place;
       }
       vec3 sky(vec2 p) {
@@ -179,7 +179,7 @@ export function lake(uniforms,reflection) {
         color+=mix(vec3(.068,.118,.23),vec3(.22,.125,.036),warmth)*exp(-dot(p,p)*12.)*.34;
         color*=.99-.49*smoothstep(.34,.74,length(v-.52));
         color*=1.-.73*shape.y;
-        color*=1.-.34*(1.-smoothstep(.0,.14,v.y));
+        color*=1.-.41*(1.-smoothstep(.0,.14,v.y));
         float grain=texture2D(noiseTex,gl_FragCoord.xy/256.).r-.5;
         gl_FragColor=vec4(color+grain*.006,1.);
       }`
@@ -202,7 +202,7 @@ export function snowfall(uniforms) {
     uniforms,transparent:true,depthTest:false,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`
       uniform float time,pixels,opacity,aspect;
-      varying vec3 v;
+      varying vec2 v;
       void main(){
         vec2 pos=position.xy;
         float z=abs(position.z);
@@ -222,10 +222,10 @@ export function snowfall(uniforms) {
         alpha*=min(1.,.58+aspect*.4);
         gl_Position=vec4(2.*pos-1.,0.,1.);
         gl_PointSize=max(1.35,pixels*.001*size);
-        v=vec3(alpha,position.z,flicker);
+        v=vec2(alpha,position.z);
       }`,
     fragmentShader:`
-      varying vec3 v;
+      varying vec2 v;
       void main(){
         vec2 p=abs(2.*gl_PointCoord-1.);
         float d=dot(p,p);

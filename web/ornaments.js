@@ -2,7 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { tau } from './flight.js'
 
-const gold = 0xffc152, red = 0xe51a29, evergreen = 0x079366
+const gold = 0xffce78, red = 0xbf0826, evergreen = 0x006349
 
 function painted(geo, hex) {
   const color = new T.Color(hex)
@@ -58,8 +58,8 @@ function gift(color) {
 export function dress(world,uniforms) {
   const pose=new T.Object3D(), color=new T.Color()
   const sets=[
-    [ball(red),17,.245,.52],[ball(evergreen),11,.208,.52],[ball(gold),26,.142,.79],
-    [bell(),7,.308,.68],[gift(red),4,.415,.41],[gift(evergreen),3,.385,.43]
+    [ball(red),17,.245,.61],[ball(evergreen),11,.208,.61],[ball(gold),26,.142,.79],
+    [bell(),7,.308,.68],[gift(red),4,.415,.46],[gift(evergreen),3,.385,.53]
   ]
   const groups=sets.map(([geometry,count,size,metalness])=>{
     const material=new T.MeshStandardMaterial({vertexColors:true,metalness,roughness:.225})
@@ -80,17 +80,17 @@ export function dress(world,uniforms) {
         const a=i*2.4+size*98+angle.value
         const r=(2.47+.12*Math.sin(i*6.8))*(1-(y-.44)/6.18)**.87
         const g=tau*f+size*91+angle.value*.37+turn.value*.63
-        const radius=2.29+.41*Math.cos(7*a)
+        const radius=2.29+.39*Math.cos(7*i+size*99)
         pose.position.set(w.x*r*Math.sin(a)+w.z*radius*Math.sin(g),
           w.x*y+w.z*(3.37+radius*Math.cos(g)),w.x*r*Math.cos(a)+.36*w.z)
         const near=1-w.x*(1-T.MathUtils.smoothstep(Math.cos(a),-.32,.56))
         const reveal=T.MathUtils.smoothstep(warmth.value,.73-.14*y,.95-.14*y)
-        const scale=size*reveal*(w.x+w.z)*(.55+.45*near)*(1.21-f*.38)
+        const scale=size*reveal*(w.x+.77*w.z)*(.41+.52*near)*(1.07-f*.31)
         pose.scale.setScalar(scale)
-        pose.rotation.set(.21,a*.75,.36*Math.sin(i*4.4+time.value*.71))
+        pose.rotation.set(.16, a+.55, .24*Math.sin(i*4.4+time.value*.71))
         pose.updateMatrix()
         mesh.setMatrixAt(i,pose.matrix)
-        mesh.setColorAt(i,color.setScalar(.11+near*.94))
+        mesh.setColorAt(i,color.setScalar(.09+near*.86))
       }
       mesh.instanceMatrix.needsUpdate=true
       mesh.instanceColor.needsUpdate=true

@@ -69,7 +69,11 @@ async function boot() {
     start=weights
     progress=0
     modes.forEach((button,k)=>button.setAttribute('aria-pressed',String(i===k)))
-    if(i>0) turn=-angle
+    if(i>0) {
+      angle%=Math.PI*2
+      if(Math.abs(angle)>Math.PI) angle-=Math.sign(angle)*2*Math.PI
+      turn=-angle
+    }
     dirty=true
   }
   modes.forEach((button,i)=>{button.onclick=()=>setMode(i)})
@@ -115,7 +119,7 @@ async function boot() {
     ui('replay').blur()
   }
   reduced.onchange=e=>{
-    if(e.matches) ui('skip').click()
+    if(e.matches && elapsed<finale) ui('skip').click()
     setPaused(e.matches)
   }
   ui('motion').onclick=()=>{setPaused(!paused);wake()}
@@ -179,8 +183,9 @@ async function boot() {
   canvas.onlostpointercapture=()=>{drag=null}
 
   let last=performance.now()
+  document.onvisibilitychange=()=>{last=performance.now()}
   function render(now) {
-    const dt=MathUtils.clamp((now-last)/1000,0,.08)
+    const dt=Math.max(0,(now-last)/1000)
     last=now
     if(document.hidden) return
     if(paused && !dirty && progress===1 && !turn && snow===snowfall) return

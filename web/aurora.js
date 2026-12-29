@@ -33,13 +33,14 @@ export async function createStage(canvas) {
   const pmrem=new T.PMREMGenerator(renderer)
   const room=new RoomEnvironment()
   art.environment=pmrem.fromScene(room,.035).texture
+  art.environmentIntensity=.46
   room.dispose()
   pmrem.dispose()
-  const key=new T.DirectionalLight(0xffe2b9,2.23)
+  const key=new T.DirectionalLight(0xffe2b9,1.81)
   key.position.set(-5,6,4)
-  const rim=new T.DirectionalLight(0xffda9f,2.77)
+  const rim=new T.DirectionalLight(0xffe1a9,2.11)
   rim.position.set(4,1,-3)
-  art.add(key,rim,new T.HemisphereLight(0xffedd8,0x9c623c,1.07))
+  art.add(key,rim,new T.HemisphereLight(0xffedd8,0x9c623c,.49))
   const origin=new T.Vector3()
 
   function fit(width,height,ratio) {

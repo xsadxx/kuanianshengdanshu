@@ -125,8 +125,9 @@ export function stardust(uniforms) {
         tint=mix(ice,festive,gold);
         float power=mix(.19+.28*wave+.31*twinkle,.43+.59*wave+.42*twinkle,pearl);
         power=mix(power,.32+.78*wave+1.3*twinkle,halo);
-        power*=1.+1.65*sin(gold*3.14159)+.72*(1.-smoothstep(.0,.09,age));
-        power*=mix(1.,.48+.55*seed.y,shape.y);
+        power*=1.+1.12*sin(gold*3.14159)+.72*(1.-smoothstep(.0,.09,age));
+        power*=1.+gold*shape.x*(.41-.15*halo);
+        power*=mix(1.,.39+.46*seed.y,shape.y);
         lamp=vec2(formed*face*power,halo);
       }`,
     fragmentShader:`

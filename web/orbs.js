@@ -19,7 +19,7 @@ function lens(atlas,tile,time) {
   return new T.ShaderMaterial({
     uniforms:{atlas:{value:atlas},offset:{value:new T.Vector2(tile%4,2-Math.floor(tile/4))},
       time,diameter:{value:0},light:{value:0}},
-    transparent:true,depthWrite:false,
+    transparent:true,depthWrite:false,depthTest:false,
     vertexShader:`
       uniform float diameter;
       varying vec2 p;
@@ -85,7 +85,7 @@ export function photoOrbs(world,atlas,uniforms) {
       if (!mesh.visible) return
       const bob=Math.sin(i*5.2+t*.62)
       const bearing=angle.value+a
-      const near=T.MathUtils.smoothstep(Math.cos(bearing),-.69,.62)
+      const near=T.MathUtils.smoothstep(Math.cos(bearing),-.47,.44)
       const [x,sy]=cloudPosition(i,camera.aspect)
       cloud.set((x-.5)*span.value+.117*Math.sin(i*4.0+t*.36+turn.value),
         (focus+(.5-sy)*height)/heightScale+.105*bob,.16*Math.cos(i))
@@ -98,7 +98,7 @@ export function photoOrbs(world,atlas,uniforms) {
       const cloudSize=Math.min(1.3,span.value*widthScale*.174)*(.88+.13*Math.cos(i*5.42))
       const diameter=reveal*(widthScale*(treeSize*w.x+.55*w.z+.49*w.w)+cloudSize*w.y)
       mesh.material.uniforms.diameter.value=diameter
-      mesh.material.uniforms.light.value=reveal*(1.0-w.x*.74*(1.0-near))
+      mesh.material.uniforms.light.value=reveal*(1.0-w.x*.93*(1.0-near))
       project.copy(mesh.position).applyMatrix4(world.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
       ball.radius=.25*diameter*camera.projectionMatrix.elements[5]/-project.z
       project.applyMatrix4(camera.projectionMatrix)
