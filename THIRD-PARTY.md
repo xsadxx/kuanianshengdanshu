@@ -1,5 +1,7 @@
 # 素材与代码出处
 
+手写祝词使用 [Pinyon Script](https://github.com/google/fonts/tree/main/ofl/pinyonscript)。随本地字体保留 [SIL Open Font License 1.1](web/Pinyon-OFL.txt)。
+
 场景、雪花和装饰物以 [Grand Luxury Tree](https://github.com/Timo8848/gesture-Christmas_tree-3d_with_photo) 的 Three.js 实现为基础调整。保留其许可声明。
 
 ```
