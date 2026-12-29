@@ -1,0 +1,72 @@
+import * as T from 'three'
+import { flight, framing, landing } from './flight.js'
+import { comet, ripples } from './comet.js'
+import { stardust } from './constellation.js'
+import { lake, snowfall } from './lake.js'
+import { greeting } from './greeting.js'
+
+export async function createStage(canvas) {
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+  renderer.autoClear=false
+  const camera=new T.PerspectiveCamera(24,1,.1,100)
+  const art=new T.Scene()
+  const world=new T.Group()
+  const sky=new T.Scene()
+  const layer=new T.Scene()
+  const u={}
+  for(const name of ['aspect','time','turn','angle','pixels','head','flare','warmth','waterline','opacity','span','lettering']) {
+    u[name]={value:0}
+  }
+  u.shape={value:new T.Vector4(1,0,0,0)}
+  const reflection=new T.WebGLRenderTarget(2,2)
+  sky.add(lake(u,reflection.texture))
+  const text=await greeting(u)
+  layer.add(snowfall(u),text)
+  art.add(world)
+  world.add(stardust(u),ripples(u))
+  const fly=comet(world,u)
+  const origin=new T.Vector3()
+
+  function fit(width,height,ratio) {
+    camera.aspect=u.aspect.value=width/height
+    renderer.setPixelRatio(Math.min(ratio,2,Math.sqrt(4000000/(width*height))))
+    renderer.setSize(width,height,false)
+    const h=Math.min(480,Math.floor(canvas.height/2))
+    reflection.setSize(Math.round(h*camera.aspect),h)
+  }
+
+  function draw(seconds,turn=0,snow=1,weights=[1,0,0,0]) {
+    const f=flight(seconds)
+    const {height,widthScale,heightScale,focus}=framing(camera.aspect,f.rise)
+    camera.position.set(0,focus+2.31,24)
+    camera.lookAt(0,focus,0)
+    camera.fov=T.MathUtils.radToDeg(2*Math.atan(height/48.22))
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    world.scale.set(widthScale,heightScale,widthScale)
+    u.shape.value.fromArray(weights)
+    u.time.value=seconds
+    u.angle.value=turn+Math.max(0,seconds-landing)*.113
+    u.turn.value=turn
+    u.head.value=(seconds>=landing ? 1.06 : f.u)
+    u.flare.value=f.flare
+    u.warmth.value=f.warmth
+    u.lettering.value=f.lettering
+    u.span.value=camera.aspect*height/widthScale
+    u.opacity.value=snow
+    u.waterline.value=.5+.5*origin.set(0,0,0).project(camera).y
+    fly(f)
+    text.visible=f.lettering>0
+    u.pixels.value=reflection.height
+    renderer.setRenderTarget(reflection)
+    renderer.clear()
+    renderer.render(art,camera)
+    renderer.setRenderTarget(null)
+    renderer.clear()
+    u.pixels.value=canvas.height
+    renderer.render(sky,camera)
+    renderer.render(art,camera)
+    renderer.render(layer,camera)
+  }
+  return {renderer,fit,draw}
+}
