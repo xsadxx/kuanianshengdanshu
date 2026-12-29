@@ -432,6 +432,7 @@ button:active { transform: scale(.92) }
 #editor #tiles button {
   isolation: isolate;
   overflow: hidden;
+  width: 100%;
   height: auto;
   min-height: 44px;
   aspect-ratio: 1.38;
@@ -506,7 +507,8 @@ button:active { transform: scale(.92) }
   .edit-body { padding-top: 12px }
   .edit-bottom { padding-block: 2px 12px }
   .actions { margin-top: 8px }
-  .words { gap: 10px }
+  .words { grid-template-columns: 34fr 66fr; gap: 8px }
+  .words input { padding-inline: 8px }
   .signature { margin-right: 3px }
   #customize { padding: 0 10px; margin-right: 1px }
   #editor :is(#originals,#builtin) { margin-right: 7px }
