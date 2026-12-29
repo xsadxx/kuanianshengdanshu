@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { heartOutline, spiral, tau } from './flight.js'
+import { heart, heartOutline, spiral, tau } from './flight.js'
 
 const rand = T.MathUtils.seededRandom
 
@@ -13,11 +13,19 @@ export function constellation() {
     const a = tau*rand(), b = tau*rand(), r = Math.sqrt(rand())
     const ring = 2.27 + (.39+.3*rand())*r*Math.cos(b)
     wreath.push(Math.sin(a)*ring, 3.37+Math.cos(a)*ring, .65*r*Math.sin(b))
-    const h = heartOutline.getPointAt(a/tau)
-    const depth=1-.85*rand()**2.9
-    h.x*=depth
-    h.y=3.36+(h.y-3.36)*depth
-    love.push(h.x+.14*r*Math.cos(b),h.y+.14*r*Math.sin(b),.6*(rand()+rand()-1))
+    // Sample vertical chords inside the heart so the two lobes don't
+    // collapse into a bright seam. Keep a separate luminous outline.
+    const fill=rand(), interior=.58
+    let h
+    if(fill<interior) {
+      const t=Math.asin(Math.cbrt(2*fill/interior-1))
+      h=heart(t)
+      h.y=T.MathUtils.lerp(heart(Math.PI-t).y,h.y,a/tau)
+    } else {
+      h=heartOutline.getPointAt(a/tau)
+    }
+    const spread=fill<interior ? .11 : .12+.15*((fill-interior)/(1-interior))**2
+    love.push(h.x+spread*r*Math.cos(b),h.y+spread*r*Math.sin(b),.6*(rand()+rand()-1))
     const distance = (rand()**.57)*.84
     cloud.push(distance*Math.sin(a),3.25+distance*6*Math.cos(a),8*rand()-4)
     seed.push(rand(),rand(),kind,progress)

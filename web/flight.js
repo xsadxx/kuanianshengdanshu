@@ -34,10 +34,10 @@ export function flight(t) {
   }
 }
 
-export function heart(a, size = 1) {
+export function heart(a) {
   return new Vector3(
-    2.88*Math.sin(a)**3*size,
-    3.65 + .179*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*size,
+    2.88*Math.sin(a)**3,
+    3.65 + .179*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a)),
     0
   )
 }

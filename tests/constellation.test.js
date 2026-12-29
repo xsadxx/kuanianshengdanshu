@@ -26,3 +26,18 @@ test('all four forms use the same finite stars and the pine leaves room for its 
   assert.equal(beads,2300)
   assert.deepEqual(seed.array,constellation().attributes.seed.array)
 })
+
+test('the heart has an even field of stars between its centre and the upper notch', () => {
+  const {love}=constellation().attributes
+  for (const y of [3.36,4.1]) {
+    let centre=0, sides=0
+    for(let i=0;i<love.count;i++) {
+      if(Math.abs(love.getY(i)-y)>.22) continue
+      const x=Math.abs(love.getX(i))
+      if(x<.22) centre++
+      else if(x<.66) sides++
+    }
+    const density=centre/(sides/2)
+    assert.ok(density>.6 && density<1.6, `density ratio at ${y} is ${density}`)
+  }
+})
