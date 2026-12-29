@@ -21,7 +21,7 @@ export async function greeting(uniforms) {
       uniform float aspect;
       void main(){
         v=uv;
-        float width=min(aspect*.86,.538);
+        float width=min(aspect*.84,.596);
         vec2 size=vec2(width/aspect,width*.21875);
         gl_Position=vec4(size*position.xy+vec2(0.,-.696),0.,1.);
       }`,

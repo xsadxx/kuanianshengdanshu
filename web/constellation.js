@@ -8,13 +8,17 @@ const rand = T.MathUtils.seededRandom
 export function constellation() {
   rand(2412)
   const pine=[], cloud=[], wreath=[], love=[], seed=[]
+  const outline=new T.CatmullRomCurve3(Array.from({length:160},(_,i)=>heart(tau*i/160)),true)
   function add(p, kind, progress) {
     pine.push(p.x,p.y,p.z)
     const a = tau*rand(), b = tau*rand(), r = Math.sqrt(rand())
     const ring = 2.27 + (.39+.3*rand())*r*Math.cos(b)
     wreath.push(Math.sin(a)*ring, 3.37+Math.cos(a)*ring, .65*r*Math.sin(b))
-    const h = heart(a, 1-.79*rand()**2.7)
-    love.push(h.x+.18*r*Math.cos(b),h.y+.18*r*Math.sin(b),.6*(rand()+rand()-1))
+    const h = outline.getPointAt(a/tau)
+    const depth=1-.85*rand()**2.9
+    h.x*=depth
+    h.y=3.36+(h.y-3.36)*depth
+    love.push(h.x+.14*r*Math.cos(b),h.y+.14*r*Math.sin(b),.6*(rand()+rand()-1))
     const distance = (rand()**.57)*.84
     cloud.push(distance*Math.sin(a),3.25+distance*6*Math.cos(a),8*rand()-4)
     seed.push(rand(),rand(),kind,progress)

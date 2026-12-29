@@ -34,7 +34,7 @@ function ribbon(uniforms) {
         vec2 v=(t.xy*p.w-p.xy*t.w);
         float aspect=projectionMatrix[1][1]/projectionMatrix[0][0];
         vec2 normal=normalize(vec2(-v.y,v.x*aspect));
-        p.xy+=vec2(normal.x/aspect,normal.y)*track.y*p.w*.022;
+        p.xy+=vec2(normal.x/aspect,normal.y)*track.y*p.w*.0165;
         path=vec4(track, (modelMatrix*vec4(position,1.)).z);
         gl_Position=p;
       }`,
@@ -93,7 +93,7 @@ function crystal(uniforms) {
       varying vec3 facet;
       uniform float time,warmth,flare;
       void main(){
-        vec3 color=mix(vec3(.38,.72,1.),vec3(1.,.55,.08),smoothstep(0.,.38,warmth));
+        vec3 color=mix(vec3(.29,.62,1.),vec3(1.,.55,.08),smoothstep(0.,.38,warmth));
         float ray=.22*sin(time*2.61+facet.z*1.73);
         float edge=1.-smoothstep(.004,.085,facet.y);
         float silver=smoothstep(.24,1.12,facet.x+ray);
@@ -120,7 +120,7 @@ function crystal(uniforms) {
         float beam=exp(-min(p.x,p.y)*370.)*exp(-r*5.)+.47*exp(-abs(p.x-p.y)*415.)*exp(-r*6.);
         float halo=exp(-r*9.)*.75+exp(-r*4.)*.19;
         float pulse=.84+.13*sin(time*3.5)+1.7*flare;
-        float brightness=halo+beam*pulse+exp(-p.y*205.)*exp(-p.x*3.1)*.41;
+        float brightness=halo*.71+beam*pulse*.76+exp(-p.y*205.)*exp(-p.x*3.1)*.41;
         gl_FragColor=vec4(color,brightness*pulse*max(0.,1.-r*r));
       }`
   }))
@@ -170,12 +170,12 @@ export function ripples(uniforms) {
         float peak=.5+.5*sin(3.*a-time*.78+position.y*5.);
         float pulse=exp(-abs(position.y-mod(time*2.+.55,5.))*4.);
         float rise=pow(s,8.)*(.5+.5*sin(s*245.+time))*.32;
-        vec3 p=vec3(sin(a)*radius,.016+rise,cos(a)*radius);
+        vec3 p=vec3(sin(a)*radius*1.2,.016+rise,cos(a)*radius*.53);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
         gl_PointSize=max(1.35,(1.25+pow(s,5.)*3.2+pulse*3.)*pixels*.0011);
         alpha=(.075+.51*peak*peak+pulse*.47)*(.41+.59*s)*(1.-rise*2.7);
         alpha*=.31+.69*smoothstep(.3,1.55,time);
-        alpha*=.78-.55*shape.y;
+        alpha*=.64-.48*shape.y;
       }`,
     fragmentShader:`
       uniform float warmth;
