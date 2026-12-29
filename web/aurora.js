@@ -4,6 +4,7 @@ import { comet, ripples } from './comet.js'
 import { stardust } from './constellation.js'
 import { lake, snowfall } from './lake.js'
 import { greeting } from './greeting.js'
+import { photoOrbs } from './orbs.js'
 
 export async function createStage(canvas) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
@@ -20,7 +21,8 @@ export async function createStage(canvas) {
   u.shape={value:new T.Vector4(1,0,0,0)}
   const reflection=new T.WebGLRenderTarget(2,2)
   sky.add(lake(u,reflection.texture))
-  const text=await greeting(u)
+  const [text,atlas]=await Promise.all([greeting(u),new T.TextureLoader().loadAsync('winter.png')])
+  const photos=photoOrbs(world,atlas,u)
   layer.add(snowfall(u),text)
   art.add(world)
   world.add(stardust(u),ripples(u))
@@ -37,7 +39,8 @@ export async function createStage(canvas) {
 
   function draw(seconds,turn=0,snow=1,weights=[1,0,0,0]) {
     const f=flight(seconds)
-    const {height,widthScale,heightScale,focus}=framing(camera.aspect,f.rise)
+    const frame=framing(camera.aspect,f.rise)
+    const {height,widthScale,heightScale,focus}=frame
     camera.position.set(0,focus+2.31,24)
     camera.lookAt(0,focus,0)
     camera.fov=T.MathUtils.radToDeg(2*Math.atan(height/48.22))
@@ -56,6 +59,7 @@ export async function createStage(canvas) {
     u.opacity.value=snow
     u.waterline.value=.5+.5*origin.set(0,0,0).project(camera).y
     fly(f)
+    photos.arrange(camera,frame)
     text.visible=f.lettering>0
     u.pixels.value=reflection.height
     renderer.setRenderTarget(reflection)
@@ -68,5 +72,5 @@ export async function createStage(canvas) {
     renderer.render(art,camera)
     renderer.render(layer,camera)
   }
-  return {renderer,fit,draw}
+  return {renderer,fit,draw,hit:photos.hit}
 }

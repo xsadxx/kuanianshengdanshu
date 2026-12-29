@@ -1,4 +1,4 @@
-import { MathUtils, Vector3 } from 'three'
+import { MathUtils, Vector3, CatmullRomCurve3 } from 'three'
 
 export const tau = 2 * Math.PI
 export const crown = 6.55
@@ -41,6 +41,8 @@ export function heart(a, size = 1) {
     0
   )
 }
+
+export const heartOutline=new CatmullRomCurve3(Array.from({length:160},(_,i)=>heart(tau*i/160)),true)
 
 export function framing(aspect, rise) {
   const height = 8.65 + 1.55*rise
