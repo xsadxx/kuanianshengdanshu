@@ -104,8 +104,10 @@ async function boot() {
     if(e.code==='KeyF' && document.fullscreenEnabled) ui('full').click()
     if(e.code==='KeyR') ui('replay').click()
     if(e.code==='Space' && e.target===document.body) ui('motion').click()
-    if(e.code==='ArrowLeft') turn-=Math.PI/4
-    if(e.code==='ArrowRight') turn+=Math.PI/4
+    if(e.code==='ArrowLeft' || e.code==='ArrowRight') {
+      aim(-1)
+      turn+=(e.code==='ArrowLeft' ? -1 : 1)*Math.PI/4
+    }
     if(elapsed>=finale && /^[1-4]$/.test(e.key)) setMode(Number(e.key)-1)
   }
   function pick(e) {

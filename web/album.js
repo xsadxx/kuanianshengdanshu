@@ -23,7 +23,7 @@ export function zoomAt(view,scale,from,to) {
   }
 }
 
-function inspect(photo,zoom,turn) {
+export function bindZoom(photo,zoom,turn) {
   const mount=photo.parentElement
   const pointers=new Map()
   let view=whole, tap
@@ -56,6 +56,7 @@ function inspect(photo,zoom,turn) {
     pointers.set(e.pointerId,e)
     tap=pointers.size===1 ? e : null
     mount.classList.add('holding')
+    if(!tap) apply(view)
   }
   mount.onpointermove=e=>{
     const before=pointers.get(e.pointerId)
@@ -102,7 +103,7 @@ export function createAlbum(photos,reduced,redraw) {
   const frame=viewer.querySelector('.gilt')
   let selected=0, closing=false, flight
   const turn=step=>show((selected+step+labels.length)%labels.length)
-  const reset=inspect(photo,ui('zoom'),turn)
+  const reset=bindZoom(photo,ui('zoom'),turn)
 
   function thumbnail() {
     const ball=photos.balls.find(b=>b.tile===selected)

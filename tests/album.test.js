@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { photoTransform,zoomAt } from '../web/album.js'
+import { bindZoom,photoTransform,zoomAt } from '../web/album.js'
 
 test('each photo flies to its own projection instead of the cursor or centre of the dialog', () => {
   const frame={left:250,top:150,width:500,height:440}
@@ -25,4 +25,34 @@ test('zoom and pan cannot reveal empty space or exceed the photo inspection limi
   const reset=zoomAt(view,.25,{x:.1,y:-.12},{x:.1,y:-.12})
   assert.equal(reset.scale,1)
   assert.ok(reset.x===0 && reset.y===0)
+})
+
+test('two pointers can pinch then pan without triggering a tap or a page turn', () => {
+  const classList={toggle(){},add(){},remove(){}}
+  const mount={classList,setPointerCapture(){},
+    getBoundingClientRect:()=>({width:400,height:360,left:0,top:0})}
+  const photo={parentElement:mount,style:{}}, zoom={classList,setAttribute(){}}
+  const turns=[]
+  const reset=bindZoom(photo,zoom,step=>turns.push(step))
+  const at=(pointerId,clientX)=>({pointerId,clientX,clientY:180,button:0})
+  mount.onpointerdown(at(1,150))
+  mount.onpointerdown(at(2,250))
+  mount.onpointermove(at(2,350))
+  mount.onpointerup(at(2,350))
+  assert.equal(photo.style.transform,'translate(12.5%,0%) scale(2)')
+  mount.onpointermove(at(1,200))
+  mount.onpointerup(at(1,200))
+  assert.equal(photo.style.transform,'translate(25%,0%) scale(2)')
+  assert.deepEqual(turns,[])
+  reset()
+  mount.onpointerdown(at(3,280))
+  mount.onpointermove(at(3,220))
+  mount.onpointerdown(at(4,300))
+  mount.onpointerup(at(3,220))
+  mount.onpointerup(at(4,300))
+  assert.equal(photo.style.transform,'translate(0%,0%) scale(1)')
+  assert.deepEqual(turns,[])
+  mount.onpointerdown(at(5,230))
+  mount.onpointerup(at(5,110))
+  assert.deepEqual(turns,[1])
 })
