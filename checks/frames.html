@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>冬夜拾光 · 渲染验收</title>
+<link rel="icon" href="data:,">
+<!-- modules -->
+<style>
+  body { margin:0; color:#fff; background:#040819; font:16px/1.6 system-ui; color-scheme:dark }
+  canvas { display:block; width:100vw; height:100dvh; object-fit:contain }
+  main { position:fixed; top:12px; left:12px; right:12px; max-width:700px; max-height:calc(100dvh - 54px);
+    padding:14px; border-radius:14px; background:#05102bf2; overflow:auto }
+  button, select { min-height:44px; min-width:44px; font:inherit; padding:0 12px; border:1px solid #6487ad;
+    border-radius:8px; margin:3px; background:#182c48; transition:transform 150ms,opacity 150ms }
+  button { cursor:pointer; background:#ffdf9c; color:#101828 }
+  button:active { transform:scale(.96) }
+  button:disabled { opacity:.65 }
+  p { margin:5px 0; font-size:14px }
+  table { font-size:14px; width:100%; font-variant-numeric:tabular-nums }
+  :is(th,td) { padding:4px; text-align:right; white-space:nowrap }
+  tr>:first-child { text-align:left }
+  tbody tr { animation:enter 170ms ease-out }
+  @keyframes enter { from { opacity:0; transform:translateY(3px) } }
+  @media(prefers-reduced-motion:reduce) { *, tbody tr { animation:none; transition:none } }
+</style>
+<canvas id="scene"></canvas>
+<main>
+  <select id="size" aria-label="渲染尺寸">
+    <option value="1080">1920 × 1080</option>
+    <option value="1440">2560 × 1440</option>
+  </select>
+  <select id="length" aria-label="测试时长">
+    <option value="12">常规检查</option>
+    <option value="120">持续切换两分钟</option>
+  </select>
+  <button id="start">开始验收</button>
+  <p id="info">实际渲染尺寸与浏览器窗口大小独立</p>
+  <p id="state" role="status">请保持此页处于前台，期间不要切换标签页</p>
+  <table>
+    <thead><tr><th>场景</th><th>帧数</th><th>FPS</th><th>P95 毫秒</th><th>最长毫秒</th><th>超 50 毫秒</th><th>几何 / 纹理</th></tr></thead>
+    <tbody id="results"></tbody>
+  </table>
+</main>
+<script type="module">
+  import { createStage } from './aurora.js'
+  import { finale } from './flight.js'
+  import { defaults } from './keepsake.js'
+  <!-- timing -->
+
+  const ui=id=>document.getElementById(id)
+  const canvas=ui('scene'),state=ui('state'),start=ui('start')
+  let stage,interrupted
+  const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) interrupted=true})
+  canvas.addEventListener('webglcontextlost',()=>{interrupted=true})
+
+  async function measure(name,duration,draw) {
+    state.textContent='正在测量 '+name
+    const intervals=[]
+    const base=await frame()
+    let now=base
+    do {
+      draw((now-base)/1000)
+      const next=await frame()
+      if(interrupted) throw Error('页面被隐藏或图形上下文丢失，请重新测试')
+      intervals.push(next-now)
+      now=next
+    } while(now-base<duration*1000)
+    const {frames,fps,p95,worst,stalls}=report(intervals)
+    const {geometries,textures}=stage.renderer.info.memory
+    const tr=ui('results').insertRow()
+    for(const v of [name,frames,fps.toFixed(1),p95.toFixed(1),worst.toFixed(1),stalls,geometries+' / '+textures]) {
+      tr.insertCell().textContent=v
+    }
+  }
+
+  const shapes=['圣诞树','星光云','花环','爱心']
+  function weights(mode) {
+    return shapes.map((_,i)=>i===mode ? 1 : 0)
+  }
+  async function run() {
+    interrupted=document.hidden
+    ui('results').replaceChildren()
+    const height=Number(ui('size').value),width=height*16/9
+    const duration=Number(ui('length').value)
+    const cold=!stage
+    const began=performance.now()
+    if(cold) stage=await createStage(canvas)
+    stage.fit(width,height,1)
+    stage.write(defaults().greeting)
+    const init=performance.now()-began
+    const gl=stage.renderer.getContext()
+    const debug=gl.getExtension('WEBGL_debug_renderer_info')
+    const gpu=debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
+    ui('info').textContent=canvas.width+' × '+canvas.height+' · '+(cold?'场景初始化':'重设尺寸')+' '+init.toFixed(0)+' ms · '+gpu
+    if(canvas.width!==width || canvas.height!==height) throw Error('绘图缓冲区尺寸不符合测试要求')
+    await measure('空载',3,()=>{})
+    await measure('开场',finale,t=>stage.draw(t))
+    for(const [i,name] of shapes.entries()) {
+      const shape=weights(i)
+      await measure(name,6,t=>stage.draw(finale+t,0,1,shape))
+    }
+    for(let block=0;block<duration;block+=12) {
+      await measure('切换 '+(block/12+1),12,t=>{
+        const x=block+t
+        const i=Math.floor(x)%4
+        const a=Math.min(1,(x%1)/.395)
+        const b=a*a*(3-2*a)
+        const mix=weights(i)
+        mix[i]=1-b
+        mix[(i+1)%4]=b
+        stage.draw(finale+x,x*1.4,1,mix)
+      })
+    }
+    state.textContent='完成 · 使用浏览器动画帧间隔，包含慢帧'
+  }
+  start.onclick=async()=>{
+    for(const c of document.querySelectorAll('select,button')) c.disabled=true
+    try {
+      await run()
+    } catch(error) {
+      state.textContent=error.message
+      console.error(error)
+    } finally {
+      for(const c of document.querySelectorAll('select,button')) c.disabled=false
+    }
+  }
+</script>
+</html>
