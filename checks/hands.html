@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>冬夜拾光 · 手势样本检查</title>
+<link rel="icon" href="data:,">
+<style>
+  body { margin:6vw; font:16px/1.7 system-ui; color:#e6efff; background:#060e23 }
+  main { max-width:860px; margin:auto }
+  button { font:inherit; padding:0 18px; min-height:44px; border:0; border-radius:12px; background:#ffe3af;
+    cursor:pointer; transition:transform 150ms,opacity 150ms }
+  button:active { transform:scale(.96) }
+  button:disabled { opacity:.65 }
+  pre { white-space:pre-wrap; font:inherit; font-variant-numeric:tabular-nums }
+  @media(prefers-reduced-motion:reduce) { button { transition:none } }
+</style>
+<main>
+  <button>检查手势样本</button>
+  <p>每张样本重复 30 帧，按每秒 30 帧提供时间戳。只统计本地模型推理，不开启摄像头。</p>
+  <pre role="status"></pre>
+</main>
+<script type="module">
+  import { gestures } from './gestures.js'
+  const samples=/* samples */
+  const report=document.querySelector('pre'),start=document.querySelector('button')
+  const ms=n=>n.toFixed(1)+' ms'
+  const timeAt=(values,fraction)=>ms(values[Math.ceil(values.length*fraction)-1])
+
+  async function run(src) {
+    const sample=new Image()
+    sample.src=src
+    await sample.decode()
+    const {width,height}=sample
+    const scale=Math.min(1,720/Math.max(width,height))
+    const size={resizeWidth:Math.round(width*scale),resizeHeight:Math.round(height*scale)}
+    const worker=new Worker('hand-worker.js',{type:'module'})
+    function receive() {
+      return new Promise((resolve,reject)=>{
+        worker.onerror=e=>reject(Error(e.message))
+        worker.onmessage=({data})=>data.error ? reject(Error(data.error)) : resolve(data)
+      })
+    }
+    try {
+      if(!(await receive()).ready) throw Error('模型未就绪')
+      const read=gestures(),counts=new Map(),times=[],actions=[]
+      for(let i=0;i<30;i++) {
+        const image=await createImageBitmap(sample,size)
+        const time=1000*i/30
+        const reply=receive()
+        worker.postMessage({image,time},[image])
+        const data=await reply
+        const {kind,action}=read(data,width/height)
+        counts.set(kind,counts.has(kind) ? counts.get(kind)+1 : 1)
+        if(action) actions.push(action+' @ '+ms(time))
+        times.push(data.inference)
+      }
+      times.sort((a,b)=>a-b)
+      const kinds=[...counts].map(([kind,n])=>kind+' × '+n).join(', ')
+      const summary=src.slice(1,-4)+' · '+kinds+' · '+(actions.length ? actions.join(', ') : '无指令')
+      report.textContent+=summary+' · P50 '+timeAt(times,.5)+' · P95 '+timeAt(times,.95)+'\n'
+    } finally {
+      worker.terminate()
+    }
+  }
+
+  start.onclick=async()=>{
+    start.disabled=true
+    report.textContent=''
+    try {
+      for(const sample of samples) await run(sample)
+      report.textContent+='检查结束'
+    } catch(error) {
+      report.textContent+=error.message
+      console.error(error)
+    } finally {
+      start.disabled=false
+    }
+  }
+</script>
+</html>
