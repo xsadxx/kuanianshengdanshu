@@ -107,3 +107,26 @@ test('the edges of a rotated print can be picked without hitting the glow', () =
     assert.notEqual(pick(.67,1.05),b.tile)
   }
 })
+
+test('the full moving print stays on screen even halfway out of a rotated wreath or heart', () => {
+  for(const [w,h] of [[320,740],[412,915],[768,1024],[938,781],[1440,900],[2560,1080]]) {
+    const {u,balls,draw}=view(w,h)
+    for(const origin of [0,2,3]) {
+      for(let k=0;k<90;k++) {
+        u.turn.value=k*.17345
+        u.time.value=11+k*.71
+        u.angle.value=u.turn.value+.113*(u.time.value-6.46)
+        for(let frame=1;frame<20;frame++) {
+          const t=frame/20
+          u.shape.value.set(0,t,0,0).setComponent(origin,1-t)
+          draw()
+          for(const b of balls) {
+            const edge=b.radius*(Math.abs(Math.sin(b.roll))+Math.abs(Math.cos(b.roll)))
+            assert.ok(b.x>=edge*h/w && b.x<=1-edge*h/w && b.top>=edge && b.top+edge<=1,
+              `${w}x${h} lost photo ${b.tile} at ${t} from form ${origin}`)
+          }
+        }
+      }
+    }
+  }
+})

@@ -15,8 +15,12 @@ function orbit(cards,aspect,turn,t) {
     const inner=c.slot>=8
     const a=turn+(inner ? (c.slot-8)*tau/4+.93-.055*t : c.slot*tau/8-.31+.035*t)
     const side=Math.sin(a), near=Math.cos(a)
-    c.x=.5+(inner ? .177 : .379)*side
-    c.y=.461+(inner ? .133 : .291)*near+.013*side+.004*Math.sin(1.31*t+c.slot)
+    const rx=inner ? .177 : .379, ry=inner ? .133 : .291
+    c.x=.5+rx*side
+    c.y=.461+ry*near+.013*side+.004*Math.sin(1.31*t+c.slot)
+    const via=a+(inner ? .42 : -.42)
+    c.viaX=.5+rx*1.035*Math.sin(via)
+    c.viaY=.461+ry*1.035*Math.cos(via)
     c.depth=24-(inner ? 2.5 : 0)-near*(inner ? 1.8 : 3.7)
     c.size=(inner ? Math.min(.167,aspect*.193) : Math.min(.137,aspect*.162))*
       (1+.09*near+.045*Math.sin(c.slot*2.4))
@@ -115,7 +119,7 @@ export function photoOrbs(world,atlas,uniforms) {
     const r=2.65*(1-(y-.45)/6.1)**.86
     return {mesh,y,a,r,x:0,top:0,radius:0,roll:0,tile}
   })
-  const cloud=new T.Vector3(), garland=new T.Vector3(), love=new T.Vector3()
+  const cloud=new T.Vector3(), via=new T.Vector3(), garland=new T.Vector3(), love=new T.Vector3()
   const focus={highlight:-1,emphasis:0,hidden:-1}
   function arrange(camera,frame,orbitTime=uniforms.time.value) {
     const {highlight,emphasis,hidden}=focus
@@ -151,17 +155,19 @@ export function photoOrbs(world,atlas,uniforms) {
         const c=cards[i]
         cloud.set((2*c.x-1)*c.depth/projection[0],(1-2*c.y)*c.depth/projection[5],-c.depth)
           .applyMatrix4(viewToLocal)
-        // A different bend and launch time for each print. Everything is a
-        // function of the same blend, so an interrupted flight can reverse.
-        const arc=4*w.y*(1-w.y)
-        const lag=.31*Math.sin(i*2.4)
-        amount=w.y-lag*arc*.25
-        mesh.position.multiplyScalar(1+lag*w.y).addScaledVector(cloud,amount)
-        mesh.position.x+=arc*.86*Math.cos(i*2.4)
-        mesh.position.y+=arc*(.32+.76*Math.sin(i*2.4))
-        mesh.position.z+=arc*(1.8+.63*Math.cos(i))
-        diameter=diameter*(1+lag*w.y)+amount*c.size*c.limit*2*c.depth/projection[5]
-        ball.roll=c.roll*amount+.32*arc*Math.sin(4.73*i)
+        // Steer each print along its orbit before it settles. A single
+        // quadratic path works in both directions and stays on screen.
+        const lag=.11*Math.sin(i*2.4)
+        amount=w.y*(1-lag*(1-w.y))
+        const start=(1-w.y)*(1+lag*w.y)**2
+        const arc=2*amount*(1-amount)
+        const end=amount*amount
+        const depth=18
+        via.set((2*c.viaX-1)*depth/projection[0],(1-2*c.viaY)*depth/projection[5],-depth)
+          .applyMatrix4(viewToLocal)
+        mesh.position.multiplyScalar(start).addScaledVector(via,arc).addScaledVector(cloud,end)
+        diameter=diameter*start+c.size*c.limit*2*(end*c.depth+.25*depth*arc)/projection[5]
+        ball.roll=c.roll*amount+.5*arc*Math.sin(4.73*i)
       }
       const ink=mesh.material.uniforms
       ink.shine.value=tile===highlight ? emphasis : 0
