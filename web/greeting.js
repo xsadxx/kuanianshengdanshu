@@ -1,5 +1,21 @@
 import * as T from 'three'
 
+const breaks=new Intl.Segmenter('zh',{granularity:'word'})
+
+export function greetingLines(message,measure) {
+  const width=measure(message)
+  if(width<=3000) return [message]
+  let best=[message],score=width
+  for(const {index} of breaks.segment(message)) {
+    const left=message.slice(0,index).trimEnd(),right=message.slice(index).trimStart()
+    if(!left || !right || /[（「《“‘(]$/.test(left) || /^[，。！？、：；…）」》”’.,!?:;)]/.test(right)) continue
+    const pause=/[，。！？、：；…,.!?]$/.test(left)
+    const cost=Math.max(measure(left),measure(right))-(pause ? width*.08 : 0)
+    if(cost<score) {best=[left,right];score=cost}
+  }
+  return best
+}
+
 export async function greeting(uniforms) {
   const script=await new FontFace('Pinyon Script','url(PinyonScript-Regular.ttf)').load()
   document.fonts.add(script)
@@ -18,17 +34,9 @@ export async function greeting(uniforms) {
     const family=latin ? '"Pinyon Script",serif' : '"STKaiti","KaiTi","Songti SC","SimSun",serif'
     const size=latin ? 245 : 202
     ctx.font=size+'px '+family
-    const lines=[message]
-    if(ctx.measureText(message).width>3000) {
-      const characters=Array.from(message)
-      let split=Math.ceil(characters.length/2)
-      for(let i=0;i<split/2;i++) {
-        if(characters[split+i]===' ') {split+=i;break}
-        if(characters[split-i]===' ') {split-=i;break}
-      }
-      lines.splice(0,1,characters.slice(0,split).join('').trim(),characters.slice(split).join('').trim())
-    }
-    const width=Math.max(...lines.map(line=>ctx.measureText(line).width))
+    const measure=line=>ctx.measureText(line).width
+    const lines=greetingLines(message,measure)
+    const width=Math.max(...lines.map(measure))
     const px=Math.min(lines.length===1 ? size : 142,1850*size/Math.max(width,1))
     ctx.font=px+'px '+family
     const y=224+px*(latin ? .286 : .34)

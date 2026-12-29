@@ -506,6 +506,7 @@ button:active { transform: scale(.92) }
 }
 @media (max-width: 365px) {
   #editor { --pad: 12px }
+  .words input { padding-inline: 6px }
   #editor h3 { font-size: 13px }
   #editor #tiles button { aspect-ratio: 1.2 }
   .signature h1 { font-size: 17px; letter-spacing: .08em }

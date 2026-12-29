@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { defaults, embed } from '../web/keepsake.js'
 import { fitPhoto, tileCrop, position } from '../web/photos.js'
+import { greetingLines } from '../web/greeting.js'
 
 test('each new edition starts with its own twelve sample slots',()=>{
   const first=defaults(),second=defaults()
@@ -10,6 +11,21 @@ test('each new edition starts with its own twelve sample slots',()=>{
   assert.ok(second.photos.every(photo=>photo===null))
   assert.equal(second.greeting,'Merry Christmas')
   assert.equal(second.music,null)
+})
+
+test('long wishes break near the middle without orphaned punctuation or split words',()=>{
+  const width=text=>Array.from(text).length*200
+  assert.deepEqual(greetingLines('Merry Christmas',width),['Merry Christmas'])
+  const message='愿我们在每一场初雪里相遇，每一年都能一起看星星'
+  assert.deepEqual(greetingLines(message,width),['愿我们在每一场初雪里相遇，','每一年都能一起看星星'])
+  const english='Merry Christmas and happy holidays'
+  const lines=greetingLines(english,width)
+  assert.equal(lines.length,2)
+  assert.equal(lines.join(' '),english)
+  const brackets='年年有欢喜，岁岁有「平安」与爱相伴'
+  const [first,second]=greetingLines(brackets,width)
+  assert.equal(first+second,brackets)
+  assert.ok(!first.endsWith('「') && !second.startsWith('」'))
 })
 
 test('large landscape and portrait images fit the same budget without upscaling',()=>{
