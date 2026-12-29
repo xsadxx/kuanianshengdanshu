@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { flight, framing, landing } from './flight.js'
+import { flight, framing, landing, finale } from './flight.js'
 import { comet, ripples } from './comet.js'
 import { stardust } from './constellation.js'
 import { lake, snowfall } from './lake.js'
@@ -93,5 +93,11 @@ export async function createStage(canvas) {
     renderer.render(art,camera)
     renderer.render(layer,camera)
   }
-  return {renderer,fit,draw,photos,atlas,write}
+  function start(seconds) {
+    // Upload the later materials before the clock starts. Both draws run in
+    // one task so only the intended first frame reaches the screen.
+    if(seconds===0) draw(finale)
+    draw(seconds)
+  }
+  return {renderer,fit,start,draw,photos,atlas,write}
 }

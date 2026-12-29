@@ -129,6 +129,7 @@
     if(cold) stage=await createStage(canvas)
     stage.fit(width,height,1)
     stage.write(defaults().greeting)
+    if(cold) stage.start(0)
     const init=performance.now()-began
     const gl=stage.renderer.getContext()
     const debug=gl.getExtension('WEBGL_debug_renderer_info')

@@ -249,6 +249,8 @@ async function boot() {
   }
   canvas.onpointerleave=()=>{if(!drag && !pointing) aim(-1)}
 
+  stage.start(elapsed)
+  dirty=false
   let last=performance.now(),space=1,contextLost=false
   function resume() {
     last=performance.now()
@@ -306,7 +308,6 @@ async function boot() {
     stage.draw(elapsed,angle,snow,weights,orbitTime,space)
     dirty=false
   }
-  render(last)
   stage.renderer.setAnimationLoop(render)
 }
 
