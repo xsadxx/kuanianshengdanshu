@@ -94,3 +94,13 @@ test('mirrored lateral movement turns smoothly, swipes once and ignores reacquis
   assert.equal(palm(1100,.8).dx,0)
   assert.equal(palm(1150,.78).swipe,0)
 })
+
+test('a swipe can start after holding an open palm still for any duration',()=>{
+  for(const delay of [450,800,960,1500,3210]) {
+    const read=gestures()
+    const frame=(time,x)=>read({...hand('palm',x),time},1).swipe
+    for(let t=0;t<delay;t+=40) assert.equal(frame(t,.4),0)
+    const swipe=Array.from({length:16},(_,i)=>frame(delay+i*40,.4+Math.min(.20,i*.029)))
+    assert.deepEqual(swipe.filter(Boolean),[1],'delay '+delay)
+  }
+})

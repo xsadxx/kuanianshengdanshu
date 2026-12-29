@@ -40,7 +40,8 @@ const hold={fist:145,palm:165,pinch:95,heart:200}
 // dropout, but never interpret a newly acquired hand as a large swipe.
 export function gestures() {
   let candidate,since,frames,active,lastSeen=-Infinity,lastTime=-Infinity
-  let anchor,filtered,tip,pointTime=-Infinity,swipeStart,swipeTime,nextSwipe=0
+  let anchor,filtered,tip,pointTime=-Infinity,nextSwipe=0
+  const motion=[]
   return (data,aspect)=>{
     const {time}=data
     const gap=time-lastTime
@@ -56,8 +57,9 @@ export function gestures() {
       candidate=kind
       since=time
       frames=0
-      anchor=filtered=swipeStart=hand.x
-      swipeTime=time
+      anchor=filtered=hand.x
+      motion.length=0
+      if(kind==='palm') motion.push({time,x:hand.x})
       if(kind==='pinch' && time-pointTime>360) tip=hand.tip
     }
     frames++
@@ -79,20 +81,24 @@ export function gestures() {
     }
     if(kind!=='palm' && kind!=='fist') return result
     filtered+=(hand.x-filtered)*(1-Math.exp(-gap/60))
-    if(Math.abs(filtered-anchor)>.18) swipeStart=anchor=filtered
+    if(Math.abs(filtered-anchor)>.18) {
+      anchor=filtered
+      motion.length=0
+    }
     if(Math.abs(filtered-anchor)>.007) {
       result.dx=filtered-anchor
       anchor=filtered
     }
-    if(time-swipeTime>550) {
-      swipeStart=filtered
-      swipeTime=time
-    }
-    if(kind==='palm' && time>=nextSwipe && Math.abs(filtered-swipeStart)>.16) {
-      result.swipe=Math.sign(swipeStart-filtered)
-      nextSwipe=time+550
-      swipeStart=filtered
-      swipeTime=time
+    // Slide the window with the hand so an idle palm cannot split a swipe.
+    if(kind==='palm' && time>=nextSwipe) {
+      while(motion.length && time-motion[0].time>500) motion.shift()
+      motion.push({time,x:filtered})
+      const start=motion.find(p=>Math.abs(p.x-filtered)>.15)
+      if(start) {
+        result.swipe=Math.sign(start.x-filtered)
+        nextSwipe=time+550
+        motion.length=0
+      }
     }
     return result
   }
