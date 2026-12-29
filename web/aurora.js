@@ -51,7 +51,7 @@ export async function createStage(canvas) {
     reflection.setSize(Math.round(h*camera.aspect),h)
   }
 
-  function draw(seconds,turn=0,snow=1,weights=[1,0,0,0]) {
+  function draw(seconds,turn=0,snow=1,weights=[1,0,0,0],orbitTime=seconds) {
     const f=flight(seconds)
     const frame=framing(camera.aspect,f.rise)
     const {height,widthScale,heightScale,focus}=frame
@@ -63,7 +63,7 @@ export async function createStage(canvas) {
     world.scale.set(widthScale,heightScale,widthScale)
     u.shape.value.fromArray(weights)
     u.time.value=seconds
-    u.angle.value=turn+Math.max(0,seconds-landing)*.113
+    u.angle.value=turn+Math.max(0,orbitTime-landing)*.113
     u.turn.value=turn
     u.head.value=(seconds>=landing ? 1.06 : f.u)
     u.flare.value=f.flare
@@ -74,7 +74,7 @@ export async function createStage(canvas) {
     u.waterline.value=.5+.5*origin.set(0,0,0).project(camera).y
     fly(f)
     ornaments()
-    photos.arrange(camera,frame)
+    photos.arrange(camera,frame,orbitTime)
     text.visible=u.lettering.value>0
     u.pixels.value=reflection.height
     renderer.setRenderTarget(reflection)
@@ -87,5 +87,5 @@ export async function createStage(canvas) {
     renderer.render(art,camera)
     renderer.render(layer,camera)
   }
-  return {renderer,fit,draw,hit:photos.hit}
+  return {renderer,fit,draw,photos}
 }

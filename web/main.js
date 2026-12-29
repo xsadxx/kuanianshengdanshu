@@ -61,10 +61,11 @@ async function boot() {
   let paused=reduced.matches
   let elapsed=paused ? finale : 0
   let angle=0,turn=0,snow=1,snowfall=1,mode=0
-  let drag=null
+  let drag=null,aimed=-1,orbitTime=elapsed
   let start=[1,0,0,0],weights=start,progress=1
 
   function setMode(i) {
+    aim(-1)
     mode=i
     start=weights
     progress=0
@@ -84,6 +85,7 @@ async function boot() {
     ui('dock').inert=active || document.body.classList.contains('clean')
   }
   function toggleClean() {
+    aim(-1)
     const clean=document.body.classList.toggle('clean')
     document.querySelector('header').inert=clean
     ui('dock').inert=clean || elapsed<finale
@@ -100,12 +102,12 @@ async function boot() {
   window.addEventListener('pointermove',wake)
   window.addEventListener('pointerdown',wake)
   ui('skip').onclick=()=>{
-    elapsed=finale
+    elapsed=orbitTime=finale
     intro(false)
     dirty=true
   }
   ui('replay').onclick=()=>{
-    elapsed=angle=turn=0
+    elapsed=orbitTime=angle=turn=0
     setMode(0)
     progress=1
     weights=[1,0,0,0]
@@ -149,34 +151,54 @@ async function boot() {
     if(elapsed>=finale && /^[1-4]$/.test(e.key)) setMode(Number(e.key)-1)
   }
   function pick(e) {
-    return stage.hit(e.clientX,e.clientY,canvas.clientWidth,canvas.clientHeight)
+    if(elapsed<finale || document.body.classList.contains('clean')) return -1
+    return stage.photos.hit(e.clientX,e.clientY,canvas.clientWidth,canvas.clientHeight)
+  }
+  function aim(tile) {
+    if(tile===aimed) return
+    aimed=tile
+    canvas.classList.toggle('pick',aimed>=0)
+    dirty=true
   }
   canvas.onpointerdown=e=>{
     if(!e.isPrimary || e.button!==0) return
     canvas.setPointerCapture(e.pointerId)
     turn=0
-    drag={x:e.clientX,y:e.clientY,angle,moved:false}
+    aim(pick(e))
+    drag={x:e.clientX,y:e.clientY,angle,tile:aimed,moved:false,last:e.timeStamp,speed:0}
   }
   canvas.onpointermove=e=>{
     if(!e.isPrimary) return
-    if(!drag) {
-      canvas.classList.toggle('pick',pick(e)>=0)
-      return
-    }
-    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5) drag.moved=true
+    if(!drag) return aim(pick(e))
+    const dx=e.clientX-drag.x
+    if(Math.hypot(dx,e.clientY-drag.y)>5) drag.moved=true
     if(drag.moved) {
-      angle=drag.angle+(e.clientX-drag.x)*6/canvas.clientWidth
+      aim(-1)
+      const next=drag.angle+dx*(6-3*weights[1])/canvas.clientWidth
+      const speed=(next-angle)/Math.max(5,e.timeStamp-drag.last)
+      drag.speed=.4*drag.speed+.6*speed
+      drag.last=e.timeStamp
+      angle=next
       dirty=true
     }
   }
   canvas.onpointerup=e=>{
-    if(!drag || drag.moved || !e.isPrimary) return
+    if(!drag || !e.isPrimary) return
+    const {moved,tile,last,speed}=drag
+    drag=null
+    aim(-1)
+    if(moved) {
+      if(!paused && !reduced.matches && e.timeStamp-last<85) turn=MathUtils.clamp(speed*64,-.52,.52)
+      return
+    }
     if(document.body.classList.contains('clean')) return toggleClean()
-    const tile=pick(e)
     if(tile>=0) showPhoto(tile,e.clientX,e.clientY)
     else if(elapsed>=finale) setMode(mode===1 ? 0 : 1)
   }
-  canvas.onlostpointercapture=()=>{drag=null}
+  canvas.onlostpointercapture=e=>{
+    if(e.isPrimary) {drag=null;aim(-1)}
+  }
+  canvas.onpointerleave=()=>{if(!drag) aim(-1)}
 
   let last=performance.now()
   document.onvisibilitychange=()=>{last=performance.now()}
@@ -184,10 +206,19 @@ async function boot() {
     const dt=Math.max(0,(now-last)/1000)
     last=now
     if(document.hidden) return
-    if(paused && !dirty && progress===1 && !turn && snow===snowfall) return
+    const {focus}=stage.photos
+    const target=aimed>=0 ? 1 : 0
+    if(paused && !dirty && progress===1 && !turn && snow===snowfall && focus.emphasis===target) return
+    if(aimed>=0 && aimed!==focus.highlight) {
+      focus.highlight=aimed
+      focus.emphasis=0
+    }
+    const fade=reduced.matches ? 1 : dt/.15
+    focus.emphasis=MathUtils.clamp(focus.emphasis+(target ? fade : -fade),0,1)
     if(!paused) {
       const before=elapsed
       elapsed+=dt
+      if(before<finale || (!drag && aimed<0)) orbitTime+=dt
       if(before<finale && elapsed>=finale) intro(false)
     }
     if(progress<1) {
@@ -202,7 +233,7 @@ async function boot() {
     }
     const step=reduced.matches ? 1 : dt/.2
     snow=MathUtils.clamp(snow+(snowfall ? step : -step),0,1)
-    stage.draw(elapsed,angle,snow,weights)
+    stage.draw(elapsed,angle,snow,weights,orbitTime)
     dirty=false
   }
   render(last)

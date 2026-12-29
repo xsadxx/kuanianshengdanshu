@@ -116,9 +116,11 @@ export function photoOrbs(world,atlas,uniforms) {
     return {mesh,y,a,r,x:0,top:0,radius:0,roll:0,tile}
   })
   const cloud=new T.Vector3(), garland=new T.Vector3(), love=new T.Vector3()
-  function arrange(camera,frame,highlight=-1,emphasis=0,hidden=-1) {
-    const {time,turn,angle,shape,warmth}=uniforms
-    const w=shape.value,t=time.value,scale=frame.widthScale
+  const focus={highlight:-1,emphasis:0,hidden:-1}
+  function arrange(camera,frame,orbitTime=uniforms.time.value) {
+    const {highlight,emphasis,hidden}=focus
+    const {turn,angle,shape,warmth}=uniforms
+    const w=shape.value,t=orbitTime,scale=frame.widthScale
     const projection=camera.projectionMatrix.elements
     world.updateMatrixWorld()
     if(w.y>0) {
@@ -192,5 +194,5 @@ export function photoOrbs(world,atlas,uniforms) {
     }
     return id
   }
-  return {arrange,hit,balls}
+  return {arrange,hit,balls,focus}
 }

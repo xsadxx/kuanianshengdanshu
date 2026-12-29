@@ -15,7 +15,7 @@ function view(w,h) {
   cam.position.set(0,f.focus+2.31,24)
   cam.lookAt(0,f.focus,0)
   cam.updateMatrixWorld()
-  const draw=()=>orbs.arrange(cam,f)
+  const draw=time=>orbs.arrange(cam,f,time)
   return {...orbs,u,draw}
 }
 
@@ -72,4 +72,38 @@ test('scatter follows a curved path and retraces it exactly when gathering', () 
     assert.ok(p.distanceTo(mid[i])<.00001)
     assert.ok(p.distanceTo(start[i].lerp(end[i],.5))>.18)
   })
+})
+
+test('a held print stays put while snow continues and its empty slot remains measurable', () => {
+  const {u,balls,hit,focus,draw}=view(1280,720)
+  draw(11)
+  const b=balls[1]
+  const first=b.mesh.position.clone(), r=b.radius
+  u.time.value=44
+  focus.highlight=b.tile
+  focus.emphasis=1
+  draw(11)
+  assert.ok(first.distanceTo(b.mesh.position)<.00001)
+  assert.ok(b.radius>r)
+  const x=b.x*1280,y=b.top*720
+  assert.equal(hit(x,y,1280,720),b.tile)
+  focus.hidden=b.tile
+  draw(11)
+  assert.equal(hit(x,y,1280,720),-1)
+  assert.equal(b.x*1280,x)
+  assert.equal(b.top*720,y)
+  focus.hidden=-1
+  draw(11)
+  assert.equal(hit(x,y,1280,720),b.tile)
+})
+
+test('the edges of a rotated print can be picked without hitting the glow', () => {
+  const {balls,hit,draw}=view(1280,720)
+  draw()
+  for(const b of balls) {
+    const c=Math.cos(b.roll),s=Math.sin(b.roll),r=b.radius*720
+    const pick=(x,y)=>hit(b.x*1280+(x*c+y*s)*r,b.top*720+(y*c-x*s)*r,1280,720)
+    assert.equal(pick(.94,-.94),b.tile)
+    assert.notEqual(pick(.67,1.05),b.tile)
+  }
 })
