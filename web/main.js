@@ -1,56 +1,18 @@
 import { MathUtils } from 'three'
 import { createStage } from './aurora.js'
+import { createAlbum } from './album.js'
 import { finale } from './flight.js'
 
 const ui=id=>document.getElementById(id)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const viewer=ui('viewer')
 const modes=Array.from(ui('dock').children)
-let selected=0
-
-function showPhoto(tile,x,y) {
-  const photo=ui('photo')
-  const first=!viewer.open
-  const labels=['雪中松树','红丝带','雪地小狗','圣诞小镇','林间木屋','雪夜漫步',
-    '热可可','日照金山','林中列车','圣诞挂球','湖畔晚霞','小雪人']
-  const direction=tile===(selected+1)%12 ? 1 : -1
-  selected=tile
-  photo.style.backgroundPosition=(tile%4)*100/3+'% '+Math.floor(tile/4)*50+'%'
-  photo.setAttribute('aria-label',labels[tile])
-  ui('count').textContent=String(tile+1).padStart(2,'0')+' / 12'
-  if(first) {
-    viewer.showModal()
-    if(!reduced.matches) {
-      const from='translate('+(x-innerWidth/2)+'px,'+(y-innerHeight/2)+'px) scale(.09)'
-      viewer.animate([{transform:from,opacity:0},{transform:'none',opacity:1}],
-        {duration:360,easing:'cubic-bezier(.2,.82,.24,1)'})
-    }
-  } else if(!reduced.matches) {
-    photo.animate([{opacity:.3,transform:'translateX('+direction*12+'px) scale(.96)'},{opacity:1,transform:'none'}],
-      {duration:185,easing:'ease-out'})
-  }
-}
-
-async function closePhoto() {
-  if(viewer.classList.contains('closing')) return
-  viewer.classList.add('closing')
-  if(!reduced.matches) await viewer.animate([{opacity:1},{opacity:0,transform:'scale(.84)'}],
-    {duration:230,easing:'ease-in'}).finished
-  viewer.close()
-  viewer.classList.remove('closing')
-}
-
-ui('album').onclick=()=>showPhoto(selected,innerWidth/2,innerHeight/2)
-ui('left').onclick=()=>showPhoto((selected+11)%12)
-ui('right').onclick=()=>showPhoto((selected+1)%12)
-ui('close').onclick=closePhoto
-viewer.onclick=event=>{if(event.target===viewer) closePhoto()}
-viewer.oncancel=event=>{event.preventDefault();closePhoto()}
 
 async function boot() {
   const canvas=ui('scene')
   const stage=await createStage(canvas)
   let dirty=true
+  const showPhoto=createAlbum(stage.photos,reduced,()=>{dirty=true})
   function resize() {
     stage.fit(canvas.clientWidth,canvas.clientHeight,devicePixelRatio)
     dirty=true
@@ -137,11 +99,7 @@ async function boot() {
   }
   window.onkeydown=e=>{
     if(e.repeat || e.altKey || e.ctrlKey || e.metaKey) return
-    if(viewer.open) {
-      if(e.code==='ArrowLeft') ui('left').click()
-      if(e.code==='ArrowRight') ui('right').click()
-      return
-    }
+    if(viewer.open) return
     if(e.code==='KeyH' || (e.code==='Escape' && document.body.classList.contains('clean'))) toggleClean()
     if(e.code==='KeyF' && document.fullscreenEnabled) ui('full').click()
     if(e.code==='KeyR') ui('replay').click()
@@ -192,7 +150,7 @@ async function boot() {
       return
     }
     if(document.body.classList.contains('clean')) return toggleClean()
-    if(tile>=0) showPhoto(tile,e.clientX,e.clientY)
+    if(tile>=0) showPhoto(tile)
     else if(elapsed>=finale) setMode(mode===1 ? 0 : 1)
   }
   canvas.onlostpointercapture=e=>{
@@ -206,6 +164,11 @@ async function boot() {
     const dt=Math.max(0,(now-last)/1000)
     last=now
     if(document.hidden) return
+    if(viewer.open) {
+      if(dirty) stage.draw(elapsed,angle,snow,weights,orbitTime)
+      dirty=false
+      return
+    }
     const {focus}=stage.photos
     const target=aimed>=0 ? 1 : 0
     if(paused && !dirty && progress===1 && !turn && snow===snowfall && focus.emphasis===target) return

@@ -110,7 +110,9 @@ dialog {
   color: var(--cream);
 }
 dialog::backdrop { background: #010310ab; animation: dim 260ms ease-out }
-dialog.closing::backdrop { animation: lighten 230ms ease-out }
+dialog.closing::backdrop { animation: lighten 300ms ease-out forwards }
+dialog[open] :is(footer,#close,.holly) { animation: dim 155ms 120ms ease-out backwards }
+dialog.closing :is(footer,#close,.holly) { animation: lighten 120ms ease-in forwards }
 article { position: relative }
 .gilt {
   position: relative;
