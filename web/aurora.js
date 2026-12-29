@@ -30,12 +30,17 @@ export async function createStage(canvas) {
   world.add(stardust(u),ripples(u))
   const fly=comet(world,u)
   const ornaments=dress(world,u)
-  const pmrem=new T.PMREMGenerator(renderer)
-  const room=new RoomEnvironment()
-  art.environment=pmrem.fromScene(room,.035).texture
+  // This environment lives only on the GPU, unlike the photos and lettering.
+  function lightRoom() {
+    const pmrem=new T.PMREMGenerator(renderer)
+    const room=new RoomEnvironment()
+    art.environment=pmrem.fromScene(room,.035).texture
+    room.dispose()
+    pmrem.dispose()
+  }
+  lightRoom()
+  canvas.addEventListener('webglcontextrestored',lightRoom)
   art.environmentIntensity=.46
-  room.dispose()
-  pmrem.dispose()
   const key=new T.DirectionalLight(0xffe2b9,1.81)
   key.position.set(-5,6,4)
   const rim=new T.DirectionalLight(0xffe1a9,2.11)

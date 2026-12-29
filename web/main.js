@@ -249,12 +249,21 @@ async function boot() {
   }
   canvas.onpointerleave=()=>{if(!drag && !pointing) aim(-1)}
 
-  let last=performance.now(),space=1
-  document.onvisibilitychange=()=>{last=performance.now()}
+  let last=performance.now(),space=1,contextLost=false
+  function resume() {
+    last=performance.now()
+    redraw()
+  }
+  document.onvisibilitychange=resume
+  canvas.addEventListener('webglcontextlost',()=>{contextLost=true})
+  canvas.addEventListener('webglcontextrestored',()=>{
+    contextLost=false
+    resume()
+  })
   function render(now) {
     const dt=Math.max(0,(now-last)/1000)
     last=now
-    if(document.hidden) return
+    if(document.hidden || contextLost) return
     if(ui('editor').open || space!==1) {
       // The panel slides the canvas by half its occupied width. Follow its
       // actual transform so paused previews and reduced motion stay in sync.
