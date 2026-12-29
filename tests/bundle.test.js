@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import { embed, defaults } from '../web/keepsake.js'
 
 const read=file=>readFileSync(new URL('../'+file,import.meta.url))
@@ -18,6 +19,17 @@ test('the portable page carries the sample grid, music, fonts and tracker withou
   assert.ok(template.includes('id="licenses"'))
   assert.ok(template.includes('preload="none" loop'))
   assert.ok(!template.includes('autoplay'))
+})
+
+test('the portable hand tracker contains the same WASM and model as the local app',()=>{
+  const worker=template.split('<script type="text/plain" id="engine">')[1].split('</script>')[0]
+  const packed=[...worker.matchAll(/await bytes\('([A-Za-z0-9+/=]+)'\)/g)]
+  const files=['node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm','web/hand_landmarker.task']
+  assert.equal(packed.length,files.length)
+  for(const [i,file] of files.entries()) {
+    const actual=gunzipSync(Buffer.from(packed[i][1],'base64'))
+    assert.ok(actual.equals(read(file)),file)
+  }
 })
 
 test('the distributed template accepts one personal edition without duplicating the player',async()=>{

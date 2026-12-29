@@ -20,7 +20,8 @@ test('three and the local photo atlas load without a CDN', async t => {
   const png = Buffer.from(await photo.arrayBuffer())
   assert.equal(png.readUInt32BE(16), 1536)
   assert.equal(png.readUInt32BE(20), 1024)
-  for (const path of ['/package.json', '/.git/config', '/tests/server.test.js', '/missing.js']) {
+  for (const path of ['/package.json', '/.git/config', '/tests/server.test.js', '/missing.js',
+    '/checks/frames.html', '/checks/hands.html', '/checks/hands.mjs', '/fist.jpg']) {
     assert.equal((await fetch(url + path)).status, 404)
   }
 })
