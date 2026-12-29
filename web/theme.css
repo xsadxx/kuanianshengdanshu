@@ -113,6 +113,7 @@ dialog::backdrop { background: #010310ab; animation: dim 260ms ease-out }
 dialog.closing::backdrop { animation: lighten 230ms ease-out }
 article { position: relative }
 .gilt {
+  position: relative;
   width: min(80vw,72dvh,520px);
   padding: clamp(8px,1.25vmin,14px);
   border: 1px solid #fff1c5;
@@ -126,7 +127,7 @@ article { position: relative }
   box-shadow: 0 0 0 1px #ffe5a0, 0 0 0 3px #6f3d13, inset 0 0 13px #0a050a8c;
 }
 .holly { position: absolute; width: 24%; left: -8%; top: -9%; pointer-events: none }
-.holly.opposite { left: auto; top: auto; bottom: -9%; right: -8%; transform: rotate(180deg) }
+.holly.opposite { left: auto; top: auto; bottom: -14%; right: -8%; transform: scaleX(-1) rotate(-7deg) }
 #close {
   position: absolute;
   right: -14px;
@@ -136,7 +137,14 @@ article { position: relative }
   border: 1px solid #f4de9c;
   opacity: 1;
 }
-footer { margin-top: 14px; gap: 1.2rem }
+footer {
+  gap: 1.2rem;
+  width: fit-content;
+  margin: 14px auto 0;
+  border-radius: 32px;
+  background: #060b19f2;
+  box-shadow: 0 0 0 1px #f2cb7440;
+}
 #count { font: 16px Georgia,serif; letter-spacing: .15em }
 #right svg { transform: rotate(180deg) }
 #error { position: fixed; inset: 45% 12% auto; text-align: center }
@@ -154,10 +162,16 @@ button:active { transform: scale(.92) }
   #dock button { flex-direction: column; gap: 5px; height: 54px; min-width: 22vw; font-size: 12px }
   #replay, #skip { gap: .36em; font-size: 12px; letter-spacing: .03em }
 }
+@media (max-width: 356px) {
+  #replay, #skip { font-size: 0 }
+}
 @media (max-height: 570px) {
   header { inset: 2px 2vw auto }
   #dock { bottom: 0; gap: 12px }
   #dock button { flex-direction: row; gap: .4em; height: 44px; font-size: 12px }
+}
+@media (max-height: 340px) {
+  .gilt { width: min(80vw,65dvh) }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, dialog::backdrop { animation: none !important; transition: none !important }
