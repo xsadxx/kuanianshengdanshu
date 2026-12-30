@@ -213,6 +213,13 @@ header nav { position: relative; transition: opacity 190ms, transform 230ms }
 #hands a:active { transform: scale(.97); opacity: .8 }
 #hands a svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 #hands a:focus-visible { outline: 1px solid var(--cream); outline-offset: 1px; border-radius: 4px }
+#hands.retry :is(#instructions,#guide,#pairing,#devices) { display: none }
+#reconnect:not([hidden]) { display: flex; align-items: center; gap: 8px; animation: arrive 180ms ease-out }
+#lastCamera { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #edf4ff }
+#changeCamera { flex: none; color: var(--cream); font-size: 12px }
+#hands.retry #cameraSource { margin-top: 0 }
+#hands.retry #startHands { margin-top: 6px }
+#hands.retry:has(#startHands:enabled) #deviceState::before { background: #ffda91 }
 #cameraSource { margin-top: 14px; border-top: 1px solid #dbe6ff21 }
 .source-bar { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 12px }
 #deviceState { color: #c7d5ee; display: flex; align-items: center; gap: 7px }
@@ -246,7 +253,7 @@ header nav { position: relative; transition: opacity 190ms, transform 230ms }
 #guide dd { margin: 0; color: #eecf93; text-align: right }
 #startHands { width: 100%; margin-top: 11px; border-radius: 24px; background: linear-gradient(115deg,#fff0c7,#e9bd7d); color: #191f30; opacity: 1 }
 #startHands.active { color: var(--cream); border: 1px solid #e8c9814f; background: #0a1224 }
-#startHands:disabled { opacity: .58; cursor: default }
+#startHands:disabled { opacity: .58; cursor: default; transform: none }
 #hands button:hover { transform: scale(1.025) }
 #hands button:active { transform: scale(.965) }
 #hands small { display: block; margin-top: 9px; font-size: 11px; text-align: center; color: #acbbd2 }

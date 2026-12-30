@@ -2,6 +2,15 @@ const phone=/one\s*plus|一加|connected camera|phone link|连接的相机|移�
 const webcam=/android webcam|droidcam|iriun|camo camera/i
 const usb=/\b(usb|uvc)\b/i
 
+// A retry keeps the original deviceId constraint even if labels disappear.
+export function reconnectStatus(devices,id) {
+  if(!id) return {enabled:false,state:'无法确认原相机，请重新选择'}
+  const inputs=devices.filter(d=>d.kind==='videoinput')
+  if(inputs.some(d=>d.deviceId===id)) return {enabled:true,state:'已检测到原相机'}
+  if(inputs.some(d=>!d.deviceId)) return {enabled:true,state:'需重新授权原相机'}
+  return {enabled:false,state:'等待原相机接入'}
+}
+
 // Names and IDs may be withheld before the browser grants camera access.
 // A device name helps choose an input. Only a processed frame confirms video.
 export function cameraChoices(devices,choice,wired) {

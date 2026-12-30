@@ -1,6 +1,6 @@
 import { capture } from './capture.js'
 import { gestures } from './gestures.js'
-import { cameraChoices } from './pairing.js'
+import { cameraChoices, reconnectStatus } from './pairing.js'
 
 const ui=id=>document.getElementById(id)
 const errors={
@@ -44,7 +44,7 @@ export function handPanel(onGesture) {
   const rescan=ui('rescan'),state=ui('deviceState'),access=ui('cameraAccess')
   const windows=/Windows/i.test(navigator.userAgent)
   const media=navigator.mediaDevices
-  let stop,track,refresh=0,choice='',wired=false
+  let stop,track,retry,refresh=0,choice='',wired=false
   const supported=media?.getUserMedia && video.requestVideoFrameCallback
   const title=windows ? '手机配对' : '隔空手势'
   ui('pairing').hidden=!windows
@@ -62,16 +62,23 @@ export function handPanel(onGesture) {
     if(!stop) label.textContent=show ? '手势说明' : title
     panel.scrollTop=0
   }
-  function disconnect() {
+  function disconnect(previous) {
     ++refresh
     stop?.()
     stop=track=undefined
     panel.classList.remove('live','connecting','paused')
     entry(false)
     details(false)
+    retry=previous
+    panel.classList.toggle('retry',Boolean(retry))
+    ui('reconnect').hidden=!retry
+    ui('lastCamera').textContent=retry?.name
+    camera.hidden=true
+    camera.replaceChildren()
     start.disabled=!supported
     start.classList.remove('active')
-    start.querySelector('span').textContent='开启摄像头'
+    start.querySelector('span').textContent=retry ? '重新连接' : '开启摄像头'
+    if(retry) label.textContent='相机已断开'
     notice.textContent=''
     access.hidden=true
     ui('speed').textContent=''
@@ -82,14 +89,29 @@ export function handPanel(onGesture) {
     if(panel.inert || document.hidden || !supported || (stop && !track)) return
     const id=++refresh
     state.textContent='正在检测相机'
+    if(!stop) start.disabled=true
     media.enumerateDevices().then(devices=>{
       if(id!==refresh) return
+      if(retry) {
+        const {enabled,state:status}=reconnectStatus(devices,retry.id)
+        state.textContent=status
+        start.disabled=!enabled
+        return
+      }
       const current=track ? track.getSettings().deviceId : choice
       const {sources,selected,state:status}=cameraChoices(devices,current,wired)
       camera.replaceChildren(...sources.map((d,i)=>new Option(d.label || '摄像头 '+(i+1),d.deviceId)))
+      if(track && current && current!==selected?.deviceId) {
+        camera.prepend(new Option(track.label,current))
+        camera.value=current
+        camera.hidden=false
+        state.textContent='当前相机未列出'
+        return
+      }
       camera.hidden=!selected
       if(selected) camera.value=selected.deviceId
       state.textContent=status
+      start.disabled=false
       if(!stop) start.querySelector('span').textContent=selected ? '开启摄像头' : '开启默认摄像头'
     },error=>{
       if(id!==refresh) return
@@ -97,6 +119,8 @@ export function handPanel(onGesture) {
       state.textContent='无法读取相机列表'
       camera.replaceChildren()
       camera.hidden=true
+      if(retry) return
+      start.disabled=false
       if(!stop) start.querySelector('span').textContent='开启默认摄像头'
     })
   }
@@ -135,6 +159,8 @@ export function handPanel(onGesture) {
     window.addEventListener('focus',refreshDevices)
   }
   function connect() {
+    const reconnecting=Boolean(retry)
+    const target=retry || {id:camera.value,name:camera.selectedOptions[0]?.textContent}
     disconnect()
     let read=gestures(),measured=-Infinity
     panel.classList.add('connecting')
@@ -142,9 +168,12 @@ export function handPanel(onGesture) {
     label.textContent='等待相机授权'
     start.querySelector('span').textContent='取消连接'
     notice.textContent='请在浏览器中允许使用摄像头。连接手机时，请留意手机上的确认提示。'
-    stop=capture(video,camera.value,{
+    stop=capture(video,target.id,{
       connected(input) {
         track=input
+        const {deviceId}=input.getSettings()
+        if(deviceId) target.id=deviceId
+        if(input.label) target.name=input.label
         refreshDevices()
         label.textContent='等待相机画面'
         notice.textContent='正在载入本地手势模型。请保持手机相机开启。'
@@ -180,8 +209,10 @@ export function handPanel(onGesture) {
         onGesture(motion)
       },
       failed(error) {
-        disconnect()
+        const lost=reconnecting || track || (target.id && ['NotFoundError','OverconstrainedError'].includes(error.name))
+        disconnect(lost ? target : undefined)
         refreshDevices()
+        if(lost && error.name==='NotFoundError') return
         access.hidden=!windows || error.name!=='NotAllowedError'
         if(!Object.hasOwn(errors,error.name)) console.error(error)
         notice.textContent=Object.hasOwn(errors,error.name) ? errors[error.name] : '手势识别未能启动，请使用本地启动程序和新版 Edge 重试。'
@@ -193,6 +224,11 @@ export function handPanel(onGesture) {
   ui('instructions').onclick=()=>details(!panel.classList.contains('details'))
   ui('wireless').onclick=()=>route(false)
   ui('usb').onclick=()=>route(true)
+  ui('changeCamera').onclick=()=>{
+    choice=''
+    disconnect()
+    refreshDevices()
+  }
   rescan.onclick=()=>{
     if(!stop) notice.textContent=''
     refreshDevices()
