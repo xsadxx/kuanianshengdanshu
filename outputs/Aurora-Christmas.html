@@ -342,7 +342,6 @@ button:active { transform: scale(.92) }
 @media (max-width: 620px) {
   #gesture span { display: none }
   #gesture::before { inset: 4px }
-  #devices { font-size: 16px }
   body:has(#hands.live:not(.details)) #dock { left: auto; right: 6px; width: auto; gap: 0 }
   body:has(#hands.live:not(.details)) #dock button { min-width: 44px; width: min(15vw,68px); font-size: 0; gap: 0 }
   header { inset: max(8px,env(safe-area-inset-top)) 3vw auto }
@@ -482,7 +481,6 @@ button:active { transform: scale(.92) }
   .editing #scene { transform: translateX(calc(-199px - max(8px,1vw))); transition-duration: 320ms }
 }
 @media (max-width: 779px) {
-  .words input { font-size: 16px }
   #more { display: inline-flex }
   #tools {
     position: absolute;
@@ -516,7 +514,8 @@ button:active { transform: scale(.92) }
   #total { margin-left: 1px }
 }
 @media (max-width: 365px) {
-  #editor { --pad: 12px }
+  #editor { --pad: 12px; width: calc(100vw - 16px) }
+  .words { grid-template-columns: 33fr 67fr }
   .words input { padding-inline: 6px }
   #editor h3 { font-size: 13px }
   #editor #tiles button { aspect-ratio: 1.2 }
@@ -534,8 +533,8 @@ button:active { transform: scale(.92) }
   .hint, #result { margin-top: 5px }
   #editor #tiles button { aspect-ratio: 1.52 }
 }
-@media (pointer: coarse) {
-  .words input { font-size: 16px }
+@media (pointer: coarse), (max-width: 779px), (max-height: 570px) {
+  .words input, #volume, #devices { font-size: 16px }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, dialog::backdrop { animation: none !important; transition: none !important }
