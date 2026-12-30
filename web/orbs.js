@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { heartOutline, tau } from './flight.js'
+import { monthPose } from './year.js'
 
 // Tree height, bearing, photo tile and orbital slot. The four inner
 // prints move independently of the eight prints on the outer path.
@@ -122,14 +123,14 @@ export function photoOrbs(world,atlas,uniforms) {
   })
   const cloud=new T.Vector3(), via=new T.Vector3(), garland=new T.Vector3(), love=new T.Vector3()
   const focus={highlight:-1,emphasis:0,hidden:-1}
-  function arrange(camera,frame,orbitTime=uniforms.time.value) {
+  function arrange(camera,frame,orbitTime=uniforms.time.value,year) {
     const {highlight,emphasis,hidden}=focus
     const {turn,angle,shape,warmth}=uniforms
     const w=shape.value,t=orbitTime,scale=frame.widthScale
     const projection=camera.projectionMatrix.elements
     world.updateMatrixWorld()
-    if(w.y>0) {
-      orbit(cards,camera.aspect,turn.value,t,frame.space)
+    if(w.y>0 || year) {
+      if(w.y>0) orbit(cards,camera.aspect,turn.value,t,frame.space)
       viewToLocal.copy(world.matrixWorld).invert().multiply(camera.matrixWorld)
     }
     balls.forEach((ball,i)=>{
@@ -172,10 +173,25 @@ export function photoOrbs(world,atlas,uniforms) {
       }
       const ink=mesh.material.uniforms
       ink.shine.value=tile===highlight ? emphasis : 0
+      ink.light.value=reveal*(1.0-w.x*.93*(1.0-near))
+      if(year) {
+        const card=monthPose(year,tile)
+        const depth=21-5*card.lift
+        const arc=year.mix*(1-year.mix)
+        const x=card.x+arc*(card.y-year.y)/camera.aspect
+        const top=card.y-arc*(card.x-.5)*camera.aspect
+        cloud.set((2*x-1)*depth/projection[0],(1-2*top)*depth/projection[5],-depth)
+          .applyMatrix4(viewToLocal)
+        mesh.position.lerp(cloud,year.mix)
+        diameter=T.MathUtils.lerp(diameter,2*card.size*depth/projection[5],year.mix)
+        amount=T.MathUtils.lerp(amount,card.lift,year.mix)
+        ball.roll=T.MathUtils.lerp(ball.roll,card.roll,year.mix)
+        ink.light.value=T.MathUtils.lerp(ink.light.value,card.light,year.mix)
+        ink.shine.value=card.shine
+      }
       ink.roll.value=ball.roll
       ink.print.value=T.MathUtils.smoothstep(amount,.16,.93)
       ink.diameter.value=reveal*diameter*(1+.075*ink.shine.value)
-      ink.light.value=reveal*(1.0-w.x*.93*(1.0-near))
       project.copy(mesh.position).applyMatrix4(world.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
       ball.radius=.25*ink.diameter.value*projection[5]/-project.z
       project.applyMatrix4(camera.projectionMatrix)

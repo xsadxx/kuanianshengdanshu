@@ -107,7 +107,7 @@ export function lake(uniforms,reflection) {
       varying vec2 v;
       uniform sampler2D shore,noiseTex,reflection;
       uniform float aspect,time,warmth,flare,waterline;
-      uniform vec4 shape;
+      uniform vec4 shape,dial;
       float n(vec2 p){return texture2D(noiseTex,p/256.).r;}
       vec3 aurora(vec2 p,float layer){
         float side=step(0.,p.x);
@@ -170,7 +170,8 @@ export function lake(uniforms,reflection) {
             vec2 coord=vec2(v.x+(ripple*.09+swell*.04)*below,
               waterline+below*1.53+(swell*.21+ripple*.47)*(below+.035));
             vec3 mirror=texture2D(reflection,coord).rgb;
-            color+=mirror*(.31+.25*ripple)*exp(-below*7.)*smoothstep(-.02,.016,below);
+            float light=dial.x*dial.w;
+            color+=mirror*(.31+.25*ripple+.3*light)*exp(-below*(7.-4.*light))*smoothstep(-.02,.016,below);
             vec3 glow=mix(vec3(.16,.44,.82),vec3(1.,.54,.11),warmth);
             color+=glow*exp(-abs(dx*aspect)*8.-abs(below)*9.)*(.15+.2*ripple+.33*flare);
           }
@@ -178,7 +179,7 @@ export function lake(uniforms,reflection) {
         vec2 p=vec2(dx*aspect,v.y-.52);
         color+=mix(vec3(.068,.118,.23),vec3(.22,.125,.036),warmth)*exp(-dot(p,p)*12.)*.34;
         color*=.99-.49*smoothstep(.34,.74,length(v-.52));
-        color*=1.-.73*shape.y;
+        color*=1.-.73*shape.y*(1.-dial.x);
         color*=1.-.41*(1.-smoothstep(.0,.14,v.y));
         float grain=texture2D(noiseTex,gl_FragCoord.xy/256.).r-.5;
         gl_FragColor=vec4(color+grain*.006,1.);

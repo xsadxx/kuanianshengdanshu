@@ -41,6 +41,7 @@ function ribbon(uniforms) {
     fragmentShader:`
       varying vec4 path;
       uniform float time,head,warmth;
+      uniform vec4 dial;
       uniform vec4 shape;
       void main(){
         if(path.x>head || path.x>.989) discard;
@@ -57,7 +58,7 @@ function ribbon(uniforms) {
         vec3 tint=mix(color,vec3(1.,.98,.86),core*.72);
         float power=(glow+twin+.82*core)*spark*(.16+.91*front);
         power*=smoothstep(0.,.012,path.x)*(1.-smoothstep(.945,.989,path.x));
-        gl_FragColor=vec4(tint,power*shape.x*(1.-.39*hot));
+        gl_FragColor=vec4(tint,power*shape.x*(1.-.39*hot)*(1.-dial.x));
       }`
   })
   mat.forceSinglePass=true
@@ -143,6 +144,7 @@ export function comet(world, uniforms) {
     star.children[1].rotation.z=.097*Math.sin(uniforms.time.value*.71)
     star.scale.setScalar(f.size*(shape.x+.84*shape.z))
     star.visible=star.scale.x>.001
+    return star
   }
 }
 
@@ -161,6 +163,7 @@ export function ripples(uniforms) {
     uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`
       uniform float time,warmth,pixels,head;
+      uniform vec4 dial;
       uniform vec4 shape;
       varying float alpha;
       void main() {
@@ -176,6 +179,7 @@ export function ripples(uniforms) {
         alpha=(.075+.51*peak*peak+pulse*.47)*(.41+.59*s)*(1.-rise*2.7);
         alpha*=.31+.69*smoothstep(.3,1.55,time);
         alpha*=.64-.48*shape.y;
+        alpha*=1.-dial.x;
       }`,
     fragmentShader:`
       uniform float warmth;

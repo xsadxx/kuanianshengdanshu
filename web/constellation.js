@@ -78,7 +78,7 @@ export function stardust(uniforms) {
       attribute vec3 cloud,wreath,love;
       attribute vec4 seed;
       uniform float time,head,warmth,angle,pixels,span,turn,aspect;
-      uniform vec4 shape;
+      uniform vec4 shape,dial;
       varying vec3 tint;
       varying vec2 lamp;
       void main(){
@@ -148,6 +148,23 @@ export function stardust(uniforms) {
         float density=mix(.30,.83,smoothstep(.28,1.7,aspect));
         power*=mix(1.,(.31+.49*seed.y)*mix(density,.96,halo),shape.y);
         lamp=vec2(formed*face*power,halo);
+        if(dial.x>0.){
+          // Bend the same stars into two filaments around the clock face.
+          float mixIn=dial.x;
+          float scatter=4.*mixIn*(1.-mixIn);
+          float a=6.283185*seed.y+.074*time*(seed.x-.23)+scatter*(seed.x-.5)*2.6;
+          float filigree=step(.87,seed.x);
+          float ring=mix(.78+.046*step(.94,seed.x),1.19,wire);
+          float radius=mix(.5+1.74*seed.x,ring+.016*sin(a*5.+time*.62)+.011*sin(phi),max(filigree,wire));
+          radius+=scatter*.44*(seed.y-.18)+dial.w*(.38+seed.x*1.5);
+          vec2 xy=vec2(0.,1.-2.*dial.y)+2.*dial.z*vec2(sin(a)/aspect,cos(a))*radius;
+          gl_Position.xy=mix(gl_Position.xy,xy*gl_Position.w,mixIn);
+          float glow=mix(.014,.195,max(filigree,wire))+.064*halo;
+          glow*=(.31+twinkle*1.35+.51*wave)*(1.-.88*dial.w);
+          lamp.x=mix(lamp.x,glow,mixIn);
+          gl_PointSize=mix(gl_PointSize,max(1.23,(1.65+seed.y+halo*22.)*pixels*.001),mixIn);
+          tint=mix(tint,mix(vec3(.54,.76,1.),amber,step(.68,seed.x)),mixIn);
+        }
       }`,
     fragmentShader:`
       varying vec3 tint;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { Group,Texture,PerspectiveCamera,Vector4,MathUtils } from 'three'
 import { framing, tau } from '../web/flight.js'
 import { photoOrbs } from '../web/orbs.js'
+import { yearFrame, monthPose } from '../web/year.js'
 
 function view(w,h,space=1) {
   const world=new Group()
@@ -15,9 +16,32 @@ function view(w,h,space=1) {
   cam.position.set(0,f.focus+2.31,24)
   cam.lookAt(0,f.focus,0)
   cam.updateMatrixWorld()
-  const draw=time=>orbs.arrange(cam,f,time)
+  const draw=(time,year)=>orbs.arrange(cam,f,time,year)
   return {...orbs,u,draw}
 }
+
+test('each shape can fly into the clock and recover every original photo on exit',()=>{
+  for(const [w,h] of [[390,844],[938,781],[1920,1080]]) {
+    const {u,balls,draw}=view(w,h)
+    const layout=()=>balls.map(b=>[b.tile,b.x,b.top,b.radius,b.roll,b.mesh.material.uniforms.light.value])
+    for(let shape=0;shape<4;shape++) {
+      u.shape.value.set(0,0,0,0).setComponent(shape,1)
+      draw(12)
+      const original=layout()
+      for(const t of [2.2,8,14,18.2,20,26]) {
+        const frame=yearFrame(t,w/h)
+        draw(12,frame)
+        for(const b of balls) {
+          const target=monthPose(frame,b.tile)
+          assert.ok(Math.hypot(b.x-target.x,b.top-target.y)<1e-6)
+          assert.ok(b.radius>0)
+        }
+      }
+      draw(12)
+      assert.deepEqual(layout(),original)
+    }
+  }
+})
 
 test('turning the cloud moves every photo in depth and a full turn restores its position', () => {
   const {u,balls,draw}=view(1440,900)

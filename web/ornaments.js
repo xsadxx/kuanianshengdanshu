@@ -68,11 +68,11 @@ export function dress(world,uniforms) {
     world.add(mesh)
     return {mesh,size}
   })
-  return ()=>{
+  return (presence=1)=>{
     const {shape,time,angle,warmth,turn}=uniforms
     const w=shape.value
     for (const {mesh,size} of groups) {
-      mesh.visible=warmth.value>0 && w.x+w.z>.001
+      mesh.visible=presence>0 && warmth.value>0 && w.x+w.z>.001
       if(!mesh.visible) continue
       for(let i=0;i<mesh.count;i++) {
         const f=(i+.6)/mesh.count
@@ -89,7 +89,7 @@ export function dress(world,uniforms) {
         const near=1-w.x*(1-T.MathUtils.smoothstep(Math.cos(a),-.32,.56))
         const reveal=T.MathUtils.smoothstep(warmth.value,.73-.14*y,.95-.14*y)
         const scale=size*reveal*(w.x+.77*w.z)*(.41+.52*near)*(1.07-f*.31)
-        pose.scale.setScalar(scale)
+        pose.scale.setScalar(scale*presence)
         pose.rotation.set(.16, a+.55, .24*Math.sin(i*4.4+time.value*.71))
         pose.updateMatrix()
         mesh.setMatrixAt(i,pose.matrix)

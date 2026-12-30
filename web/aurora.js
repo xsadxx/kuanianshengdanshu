@@ -21,6 +21,7 @@ export async function createStage(canvas) {
     u[name]={value:0}
   }
   u.shape={value:new T.Vector4(1,0,0,0)}
+  u.dial={value:new T.Vector4(0,0,0,0)}
   const reflection=new T.WebGLRenderTarget(2,2)
   sky.add(lake(u,reflection.texture))
   const [{words:text,write},atlas]=await Promise.all([greeting(u),new T.TextureLoader().loadAsync('winter.png')])
@@ -56,7 +57,7 @@ export async function createStage(canvas) {
     reflection.setSize(Math.round(h*camera.aspect),h)
   }
 
-  function draw(seconds,turn=0,snow=1,weights=[1,0,0,0],orbitTime=seconds,space=1) {
+  function draw(seconds,turn=0,snow=1,weights=[1,0,0,0],orbitTime=seconds,space=1,year) {
     const f=flight(seconds)
     const frame=framing(camera.aspect,f.rise,space)
     u.space.value=space
@@ -78,9 +79,26 @@ export async function createStage(canvas) {
     u.span.value=camera.aspect*height/widthScale
     u.opacity.value=snow
     u.waterline.value=.5+.5*origin.set(0,0,0).project(camera).y
-    fly(f)
-    ornaments()
-    photos.arrange(camera,frame,orbitTime)
+    const star=fly(f)
+    const mix=year ? year.mix : 0
+    ornaments(1-mix)
+    photos.arrange(camera,frame,orbitTime,year)
+    if(year) {
+      const {y,radius,aspect,bloom,angle}=year
+      u.dial.value.set(mix,y,radius,bloom)
+      u.lettering.value*=1-mix
+      u.opacity.value*=1-.81*mix
+      u.waterline.value=T.MathUtils.lerp(u.waterline.value,.176+.169*bloom,mix)
+      // Move the tree's own star along the clock, at the tip of its hand.
+      const r=radius*.794
+      const x=r*Math.sin(angle)/aspect, top=y-r*Math.cos(angle)-bloom*.19
+      origin.set(2*x,1-2*top,0).unproject(camera).sub(camera.position)
+      origin.multiplyScalar(21/-origin.z).add(camera.position)
+      star.position.lerp(world.worldToLocal(origin),mix)
+      const size=radius*height*.205*(1-bloom)
+      star.scale.lerp(origin.set(size/widthScale,size/heightScale,size/widthScale),mix)
+      star.visible=star.scale.x>.001
+    } else u.dial.value.set(0,0,0,0)
     text.visible=u.lettering.value>0 && (u.shape.value.y<1 || space<1)
     u.pixels.value=reflection.height
     renderer.setRenderTarget(reflection)
