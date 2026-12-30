@@ -1,14 +1,17 @@
 // The caller can cancel even while the browser's permission prompt is open.
 export function capture(video,device,callbacks) {
   let stopped=false,worker,track,request,timeout
-  let busy=false,aspect
+  let busy=false,started=false,aspect
   function stop() {
     if(stopped) return
     stopped=true
     clearTimeout(timeout)
     if(request!==undefined) video.cancelVideoFrameCallback(request)
     worker?.terminate()
-    track?.stop()
+    if(track) {
+      track.onmute=track.onunmute=track.onended=null
+      track.stop()
+    }
     video.srcObject=null
   }
   function fail(error) {
@@ -36,13 +39,18 @@ export function capture(video,device,callbacks) {
     if(stopped) return
     if(data.error) return fail(new Error(data.error))
     if(data.ready) {
-      clearTimeout(timeout)
-      callbacks.ready()
-      frame()
+      request=video.requestVideoFrameCallback(frame)
       return
     }
     busy=false
-    if(!track.muted) callbacks.result(data,aspect)
+    if(track.muted) return
+    // A loaded worker alone tells us nothing about a paused phone camera.
+    if(!started) {
+      clearTimeout(timeout)
+      started=true
+      callbacks.ready()
+    }
+    callbacks.result(data,aspect)
   }
   async function start() {
     const videoOptions={width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}
@@ -56,12 +64,12 @@ export function capture(video,device,callbacks) {
     track.onunmute=()=>callbacks.muted(false)
     video.srcObject=stream
     callbacks.connected(track)
+    timeout=setTimeout(()=>fail(new DOMException('Camera frame timed out','TimeoutError')),20000)
     await video.play()
     if(stopped) return
     worker=new Worker('hand-worker.js',{type:'module'})
     worker.onmessage=receive
     worker.onerror=event=>fail(new Error(event.message))
-    timeout=setTimeout(()=>fail(new Error('Hand tracker startup timeout')),15000)
   }
   start().catch(fail)
   return stop

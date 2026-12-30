@@ -4,7 +4,7 @@ import { setImmediate as tick } from 'node:timers/promises'
 import { capture } from '../web/capture.js'
 
 function camera(t) {
-  const state={sent:[],received:[],errors:[],closed:0}
+  const state={sent:[],received:[],errors:[],closed:0,ready:0}
   const track={stop(){state.closed++}}
   const video={videoWidth:1280,videoHeight:720,readyState:4,async play(){},
     requestVideoFrameCallback(fn){state.next=fn;return 5},
@@ -29,7 +29,7 @@ function camera(t) {
   })
   const stop=capture(video,'phone',{
     connected(input){assert.equal(input,track)},
-    ready(){state.ready=true},
+    ready(){state.ready++},
     muted(flag){state.muted=flag},
     result(data,aspect){state.received.push([data,aspect])},
     failed(error){state.errors.push(error.name)}
@@ -53,11 +53,14 @@ test('one frame at a time, no muted input and full cleanup when the phone discon
   access.resolve(stream)
   await tick()
   state.worker.onmessage({data:{ready:true}})
+  assert.equal(state.ready,0)
+  assert.equal(state.sent.length,0)
   state.next()
   await tick()
   assert.equal(state.sent.length,1)
   assert.deepEqual(state.sent[0].image,{resizeWidth:720,resizeHeight:405})
   state.worker.onmessage({data:{landmarks:[]}})
+  assert.equal(state.ready,1)
   assert.deepEqual(state.received,[[{landmarks:[]},16/9]])
   track.muted=true
   track.onmute()
@@ -65,6 +68,13 @@ test('one frame at a time, no muted input and full cleanup when the phone discon
   await tick()
   assert.equal(state.sent.length,1)
   assert.equal(state.muted,true)
+  track.muted=false
+  track.onunmute()
+  state.next()
+  await tick()
+  state.worker.onmessage({data:{landmarks:[]}})
+  assert.equal(state.ready,1)
+  assert.equal(state.received.length,2)
   track.onended()
   stop()
   assert.equal(state.closed,1)
@@ -72,6 +82,35 @@ test('one frame at a time, no muted input and full cleanup when the phone discon
   assert.equal(video.srcObject,null)
   assert.equal(state.terminated,true)
   assert.deepEqual(state.errors,['NotFoundError'])
+})
+
+test('a phone that opens but never supplies a frame times out and can be retried',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  const {state,access,stream,video}=camera(t)
+  access.resolve(stream)
+  await tick()
+  state.worker.onmessage({data:{ready:true}})
+  t.mock.timers.tick(20001)
+  assert.equal(state.ready,0)
+  assert.deepEqual(state.errors,['TimeoutError'])
+  assert.equal(state.terminated,true)
+  assert.equal(state.closed,1)
+  assert.equal(video.srcObject,null)
+})
+
+test('a delayed play promise cannot start a worker after the phone timed out',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  const {state,access,stream,video}=camera(t)
+  const pending=Promise.withResolvers()
+  video.play=()=>pending.promise
+  access.resolve(stream)
+  await tick()
+  t.mock.timers.tick(20001)
+  pending.resolve()
+  await tick()
+  assert.deepEqual(state.errors,['TimeoutError'])
+  assert.equal(state.worker,undefined)
+  assert.equal(state.closed,1)
 })
 
 test('permission denied and model errors never leave the camera running',async t=>{

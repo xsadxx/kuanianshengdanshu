@@ -7,6 +7,7 @@ const errors={
   NotAllowedError:'相机权限未开启。请在浏览器地址栏允许相机，或用 Edge 打开本地网页。',
   NotFoundError:'没有可用的摄像头，或连接已断开。'+help,
   NotReadableError:'相机正被占用或手机暂停了画面。请关闭其他相机应用，再重新开启。',
+  TimeoutError:'未收到可识别的画面。请在手机上允许使用相机，确认画面没有暂停后重试。',
   OverconstrainedError:'所选摄像头不可用，请重新选择。'
 }
 const names={lost:'请抬手',small:'靠近镜头',rest:'等待手势',pair:'双手入镜',point:'指向照片',
