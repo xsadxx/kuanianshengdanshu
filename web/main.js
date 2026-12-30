@@ -289,8 +289,11 @@ async function boot() {
     focus.emphasis=MathUtils.clamp(focus.emphasis+(target ? fade : -fade),0,1)
     if(!paused) {
       const before=elapsed
-      elapsed+=dt
-      if(before<finale || (!drag && aimed<0)) orbitTime+=dt
+      // Occluded windows can still report visible while receiving one frame a second.
+      // Limit the jump in the scene without stretching control transitions.
+      const playback=Math.min(dt,1/15)
+      elapsed+=playback
+      if(before<finale || (!drag && aimed<0)) orbitTime+=playback
       if(before<finale && elapsed>=finale) intro(false)
     }
     if(progress<1) {
