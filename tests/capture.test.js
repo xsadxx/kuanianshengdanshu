@@ -69,7 +69,7 @@ test('one frame at a time, no muted input and full cleanup when the phone discon
   assert.equal(state.sent.length,1)
   assert.equal(state.muted,true)
   track.muted=false
-  track.onunmute()
+  track.onunmute?.()
   state.next()
   await tick()
   state.worker.onmessage({data:{landmarks:[]}})
@@ -96,6 +96,64 @@ test('a phone that opens but never supplies a frame times out and can be retried
   assert.equal(state.terminated,true)
   assert.equal(state.closed,1)
   assert.equal(video.srcObject,null)
+})
+
+async function liveCamera(t) {
+  t.mock.timers.enable({apis:['setTimeout']})
+  const session=camera(t)
+  const {state,access,stream}=session
+  access.resolve(stream)
+  await tick()
+  const reply=data=>state.worker.onmessage({data})
+  reply({ready:true})
+  state.next()
+  await tick()
+  reply({time:1})
+  return {...session,reply}
+}
+
+test('paused camera discards pending gestures and waits for a fresh processed frame',async t=>{
+  const {state,track,stop,reply}=await liveCamera(t)
+  state.next()
+  await tick()
+  track.muted=true
+  track.onmute()
+  track.muted=false
+  track.onunmute?.()
+  reply({time:2})
+  assert.equal(state.muted,true)
+  assert.equal(state.received.length,1)
+  state.next()
+  await tick()
+  reply({time:3})
+  assert.equal(state.muted,false)
+  assert.deepEqual(state.received.map(([data])=>data.time),[1,3])
+  assert.equal(state.ready,1)
+  stop()
+  t.mock.timers.tick(30000)
+  assert.deepEqual(state.errors,[])
+})
+
+test('silent video recovers without a new camera request, then releases an extended stall',async t=>{
+  const {state,video,reply}=await liveCamera(t)
+  t.mock.timers.tick(3001)
+  assert.equal(state.muted,true)
+  assert.equal(state.closed,0)
+  state.next()
+  await tick()
+  reply({time:4000})
+  assert.equal(state.muted,false)
+  t.mock.timers.tick(3000)
+  assert.equal(state.muted,true)
+  t.mock.timers.tick(10000)
+  assert.equal(state.closed,0)
+  t.mock.timers.tick(2001)
+  assert.equal(state.closed,1)
+  assert.deepEqual(state.errors,['TimeoutError'])
+  assert.equal(state.terminated,true)
+  assert.equal(video.srcObject,null)
+  reply({time:22000})
+  assert.equal(state.received.length,2)
 })
 
 test('a delayed play promise cannot start a worker after the phone timed out',async t=>{

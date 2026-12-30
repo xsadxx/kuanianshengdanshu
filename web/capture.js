@@ -1,7 +1,7 @@
 // The caller can cancel even while the browser's permission prompt is open.
 export function capture(video,device,callbacks) {
   let stopped=false,worker,track,request,timeout
-  let busy=false,started=false,aspect
+  let busy=false,started=false,paused=false,discard=false,aspect
   function stop() {
     if(stopped) return
     stopped=true
@@ -9,7 +9,7 @@ export function capture(video,device,callbacks) {
     if(request!==undefined) video.cancelVideoFrameCallback(request)
     worker?.terminate()
     if(track) {
-      track.onmute=track.onunmute=track.onended=null
+      track.onmute=track.onended=null
       track.stop()
     }
     video.srcObject=null
@@ -18,6 +18,17 @@ export function capture(video,device,callbacks) {
     if(stopped) return
     stop()
     callbacks.failed(error)
+  }
+  const expired=()=>fail(new DOMException('Camera frame timed out','TimeoutError'))
+  function pause() {
+    if(paused || stopped) return
+    paused=true
+    discard=busy
+    callbacks.muted(true)
+    if(started) {
+      clearTimeout(timeout)
+      timeout=setTimeout(expired,12000)
+    }
   }
 
   async function send(time) {
@@ -33,6 +44,7 @@ export function capture(video,device,callbacks) {
     request=video.requestVideoFrameCallback(frame)
     if(busy || track.muted || video.readyState<2) return
     busy=true
+    discard=false
     send(performance.now()).catch(fail)
   }
   function receive({data}) {
@@ -43,10 +55,16 @@ export function capture(video,device,callbacks) {
       return
     }
     busy=false
-    if(track.muted) return
+    if(track.muted || discard) return
+    // Some virtual cameras stop delivering frames without firing mute or ended.
+    clearTimeout(timeout)
+    timeout=setTimeout(pause,3000)
+    if(paused) {
+      paused=false
+      callbacks.muted(false)
+    }
     // A loaded worker alone tells us nothing about a paused phone camera.
     if(!started) {
-      clearTimeout(timeout)
       started=true
       callbacks.ready()
     }
@@ -60,11 +78,10 @@ export function capture(video,device,callbacks) {
     if(stopped) return input.stop()
     track=input
     track.onended=()=>fail(new DOMException('Camera disconnected','NotFoundError'))
-    track.onmute=()=>callbacks.muted(true)
-    track.onunmute=()=>callbacks.muted(false)
+    track.onmute=pause
     video.srcObject=stream
     callbacks.connected(track)
-    timeout=setTimeout(()=>fail(new DOMException('Camera frame timed out','TimeoutError')),20000)
+    timeout=setTimeout(expired,20000)
     await video.play()
     if(stopped) return
     worker=new Worker('hand-worker.js',{type:'module'})

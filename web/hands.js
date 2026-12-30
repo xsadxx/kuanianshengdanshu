@@ -66,7 +66,7 @@ export function handPanel(onGesture) {
     ++refresh
     stop?.()
     stop=track=undefined
-    panel.classList.remove('live','connecting')
+    panel.classList.remove('live','connecting','paused')
     entry(false)
     details(false)
     start.disabled=!supported
@@ -136,8 +136,7 @@ export function handPanel(onGesture) {
   }
   function connect() {
     disconnect()
-    const read=gestures()
-    let measured=-Infinity
+    let read=gestures(),measured=-Infinity
     panel.classList.add('connecting')
     start.classList.add('active')
     label.textContent='等待相机授权'
@@ -160,7 +159,11 @@ export function handPanel(onGesture) {
         details(virtual)
       },
       muted(muted) {
+        panel.classList.toggle('paused',muted)
         if(muted) {
+          read=gestures()
+          measured=-Infinity
+          ui('speed').textContent=''
           label.textContent='画面暂停'
           joints.getContext('2d').clearRect(0,0,joints.width,joints.height)
           onGesture({kind:'lost'})
