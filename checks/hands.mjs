@@ -27,11 +27,20 @@ const app=winterServer()
 createServer((request,response)=>{
   const path=request.url
   if(images.has(path)) return response.writeHead(200,{'Content-Type':'image/jpeg'}).end(images.get(path))
-  if(path!=='/') return app.emit('request',request,response)
-  const page=readFileSync(new URL('hands.html',import.meta.url),'utf8')
+  const portable=path==='/portable'
+  if(path!=='/' && !portable) return app.emit('request',request,response)
+  let page=readFileSync(new URL('hands.html',import.meta.url),'utf8')
+  if(portable) {
+    const bundle=readFileSync(new URL('../outputs/Aurora-Christmas.html',import.meta.url),'utf8')
+    const worker=bundle.match(/<script type="text\/plain" id="engine">[\s\S]*?<\/script>/)[0]
+    const modules=JSON.parse(bundle.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1])
+    page=page.replace('<main>',()=>worker+'<main>').replace('./gestures.js',modules.imports['aurora/gestures.js'])
+      .replace('检查手势样本','检查单文件手势样本')
+  }
   response.writeHead(200,{
     'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
     'Permissions-Policy':'camera=(), microphone=()',
-    'Content-Security-Policy':"connect-src 'self'; img-src 'self' data:; worker-src 'self'; frame-ancestors 'none'"
+    'Content-Security-Policy':"img-src 'self' data:; frame-ancestors 'none'; "+
+      (portable ? 'connect-src data: blob:; worker-src blob:' : "connect-src 'self'; worker-src 'self'")
   }).end(page.replace('/* samples */',JSON.stringify([...images.keys()])))
-}).listen(12252,'127.0.0.1',()=>console.log('http://127.0.0.1:12252/'))
+}).listen(12252,'127.0.0.1',()=>console.log('http://127.0.0.1:12252/  http://127.0.0.1:12252/portable'))
