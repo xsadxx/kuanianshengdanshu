@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { pairing } from './phone.mjs'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 const origin = 'http://127.0.0.1:12250'
@@ -25,7 +26,8 @@ const mime = {
 }
 
 export function winterServer() {
-  return createServer(async (req, res) => {
+  const server=createServer(async (req, res) => {
+    if(req.url.startsWith('/pair/')) return direct(req,res)
     const path = req.url.split('?')[0]
     const name = path === '/' ? '/index.html' : path
     const type = mime[extname(name)]
@@ -54,6 +56,8 @@ export function winterServer() {
       res.writeHead(500).end()
     }
   })
+  const direct=pairing(server)
+  return server
 }
 
 if (import.meta.main || process.argv[1] === fileURLToPath(import.meta.url)) {

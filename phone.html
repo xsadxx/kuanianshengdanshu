@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071227">
+  <link rel="icon" href="data:,">
+  <title>冬夜拾光 · 手机镜头</title>
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0; padding: max(20px,env(safe-area-inset-top)) 20px max(18px,env(safe-area-inset-bottom));
+      min-height: 100dvh; display: grid; place-items: center;
+      background: radial-gradient(ellipse at 65% 0,#123c4d,transparent 47%),linear-gradient(#0b1932,#040919);
+      color: #f5f8ff; font: 16px/1.6 system-ui,sans-serif; text-align: center; color-scheme: dark;
+    }
+    main { width: min(100%,390px); animation: enter 300ms ease-out }
+    h1 { font: 26px/1.5 serif; letter-spacing: .2em; margin: 0; color: #ffebc0 }
+    small { font: 11px Georgia,serif; letter-spacing: .24em; color: #e6c38a }
+    section {
+      margin: 24px auto 16px; height: clamp(190px,46dvh,430px); position: relative; overflow: hidden;
+      display: grid; place-items: center; border: 1px solid #e9d4ac4d; border-radius: 22px;
+      background: radial-gradient(ellipse at center,#1c3953,#071020 82%);
+    }
+    video, section div { position: absolute; width: 100%; transition: opacity 180ms, transform 220ms }
+    video { height: 100%; object-fit: contain; transform: scaleX(-1); opacity: 0 }
+    .live video { opacity: 1 }
+    .live section div { opacity: 0; transform: scale(.92) }
+    svg { width: 52px; height: 52px; color: #ffdfa0; margin: 0 auto 12px; display: block }
+    p { min-height: 1.6em; margin: 0 auto 16px; font-size: 14px; color: #c8dbf4 }
+    button {
+      width: 100%; min-height: 52px; font: 500 16px system-ui; letter-spacing: .08em;
+      border-radius: 30px; border: none; color: #131d31; background: linear-gradient(110deg,#fff1c6,#ecbc7a);
+      cursor: pointer; transition: transform 150ms, opacity 150ms
+    }
+    button:active { transform: scale(.96) }
+    button:disabled { opacity: .56 }
+    footer { margin-top: 14px; color: #aabdd8; font-size: 12px }
+    @keyframes enter { from { opacity: 0; transform: translateY(9px) } }
+    @media (max-height: 500px) {
+      main { display: grid; width: min(100%,720px); grid-template-columns: 1fr 1fr; gap: 6px 18px; align-items: center }
+      section { grid-column: 1; grid-row: 1/6; width: 100%; height: 75dvh; margin: 0 }
+      main > :not(section) { grid-column: 2; margin: 0 }
+    }
+    @media (prefers-reduced-motion:reduce) { * { animation: none; transition: none } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>冬夜拾光</h1>
+    <small>WINTER MEMORIES</small>
+    <section>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.05l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>手机镜头</div>
+      <video muted playsinline aria-label="相机预览"></video>
+    </section>
+    <p role="status">正在确认电脑连接</p>
+    <button disabled>开启前置相机</button>
+    <footer>只向配对电脑发送画面，不录音、不保存<br>离开此页即断开</footer>
+  </main>
+  <script>
+    const video=document.querySelector('video'),button=document.querySelector('button'),statusLine=document.querySelector('p')
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false})
+    const invite=location.hash.slice(1)
+    history.replaceState(null,'','/')
+    let session,stream,closed=false
+    async function send(path,key,body) {
+      const res=await fetch('/'+path,{method:'POST',headers:{'X-Pair':key},body,signal:AbortSignal.timeout(8000)})
+      if(!res.ok) throw Error('配对已失效，请在电脑上刷新二维码')
+      return res
+    }
+    function end(message) {
+      if(closed) return
+      closed=true
+      if(stream) stream.getTracks().forEach(track=>track.stop())
+      video.srcObject=null
+      document.body.classList.remove('live')
+      if(session) fetch('/stop',{method:'POST',headers:{'X-Pair':session},keepalive:true}).catch(()=>{})
+      button.disabled=true
+      button.textContent='连接已结束'
+      statusLine.textContent=message
+    }
+    function failed(error) {
+      if(closed) return
+      if(error.name==='NotAllowedError' && !stream) {
+        statusLine.textContent='请允许此页使用相机，再点开启'
+        button.disabled=false
+        return
+      }
+      end(error.name==='Error' ? error.message : '无法继续发送画面，请检查相机和 Wi-Fi 后重新扫码')
+    }
+    async function frame() {
+      if(closed) return
+      const w=video.videoWidth,h=video.videoHeight,scale=Math.min(1,640/Math.max(w,h))
+      const width=Math.round(w*scale),height=Math.round(h*scale)
+      if(canvas.width!==width || canvas.height!==height) {
+        canvas.width=width
+        canvas.height=height
+      }
+      ctx.drawImage(video,0,0,width,height)
+      const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.74))
+      if(closed) return
+      if(!jpeg) throw Error('无法生成画面，请重新扫码')
+      await send('frame',session,jpeg)
+      if(!closed) video.requestVideoFrameCallback(()=>frame().catch(failed))
+    }
+    async function start() {
+      button.disabled=true
+      statusLine.textContent='请允许使用相机'
+      const camera=await navigator.mediaDevices.getUserMedia({audio:false,video:{
+        facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}
+      }})
+      if(closed || document.hidden) {
+        camera.getTracks().forEach(t=>t.stop())
+        return end('请在前台重新扫码')
+      }
+      stream=camera
+      stream.getVideoTracks()[0].onended=()=>end('相机已断开，请重新扫码')
+      video.srcObject=stream
+      await video.play()
+      if(closed) return
+      session=await (await send('join',invite)).text()
+      if(closed) return
+      document.body.classList.add('live')
+      button.textContent='断开连接'
+      button.disabled=false
+      statusLine.textContent='请保持亮屏，对着镜头张掌或握拳'
+      await frame()
+    }
+    button.onclick=()=>stream ? end('已停止发送，请在电脑上重新配对') : start().catch(failed)
+    window.addEventListener('pagehide',()=>end('已断开，请重新扫码'))
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden && stream) end('已停止发送，请重新扫码')
+    })
+    if(!invite) end('请扫描电脑上的配对码')
+    else if(!navigator.mediaDevices?.getUserMedia || !video.requestVideoFrameCallback)
+      end('此浏览器无法使用相机，请用手机 Chrome 或 Edge 打开扫码链接')
+    else send('seen',invite).then(()=>{
+      statusLine.textContent='已找到电脑，开启相机后开始发送'
+      button.disabled=false
+    },failed)
+  </script>
+</body>
+</html>

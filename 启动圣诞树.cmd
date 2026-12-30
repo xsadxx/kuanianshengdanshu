@@ -2,6 +2,7 @@
 setlocal
 cd /d "%~dp0"
 for %%F in (
+  "node_modules\qrcode-generator\dist\qrcode.mjs"
   "node_modules\three\build\three.module.min.js"
   "node_modules\three\build\three.core.min.js"
   "node_modules\three\examples\jsm\environments\RoomEnvironment.js"

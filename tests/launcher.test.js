@@ -28,6 +28,7 @@ test('Windows launches the local tree or opens the standalone file if the runtim
     }
     assert.equal(run(process.env),'PORTABLE')
     const files=[
+      'qrcode-generator/dist/qrcode.mjs',
       'three/build/three.module.min.js',
       '@mediapipe/tasks-vision/vision_bundle.mjs',
       'three/build/three.core.min.js',
