@@ -29,6 +29,7 @@
       <button id="music" aria-label="播放音乐" title="播放音乐"><svg class="off" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M6 12c0-1.7.7-3.2 1.8-4.2" /><circle cx="12" cy="12" r="2" /><path d="M18 12c0 1.7-.7 3.2-1.8 4.2" /></svg><svg class="on" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10v3" /><path d="M6 6v11" /><path d="M10 3v18" /><path d="M14 8v7" /><path d="M18 5v13" /><path d="M22 10v3" /></svg></button>
       <button id="more" aria-label="更多控制" title="更多控制" aria-expanded="false" aria-controls="tools"><svg class="off" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg><svg class="on" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
       <div id="tools">
+        <button id="annual" aria-haspopup="dialog" aria-controls="recap" title="播放年度记忆"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 1 7.38 16.75" /><path d="M12 6v6l4 2" /><path d="M2.5 8.875a10 10 0 0 0-.5 3" /><path d="M2.83 16a10 10 0 0 0 2.43 3.4" /><path d="M4.636 5.235a10 10 0 0 1 .891-.857" /><path d="M8.644 21.42a10 10 0 0 0 7.631-.38" /></svg>年度记忆</button>
         <button id="album" title="浏览照片" aria-label="浏览照片"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16" /><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2" /><circle cx="13" cy="7" r="1" fill="currentColor" /><rect x="8" y="2" width="14" height="14" rx="2" /></svg></button>
         <button id="replay" aria-label="重播开场" title="重播开场 (R)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg></button>
         <button id="motion" aria-label="暂停" title="暂停或播放"><svg aria-hidden="true" viewBox="0 0 24 24" class="off"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></svg><svg aria-hidden="true" viewBox="0 0 24 24" class="on"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg></button>
@@ -44,6 +45,18 @@
     <button aria-pressed="false" title="花环 (3)"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5" /><path d="M12 7.5V9" /><path d="M7.5 12H9" /><path d="M16.5 12H15" /><path d="M12 16.5V15" /><path d="m8 8 1.88 1.88" /><path d="M14.12 9.88 16 8" /><path d="m8 16 1.88-1.88" /><path d="M14.12 14.12 16 16" /></svg>花环</button>
     <button aria-pressed="false" title="爱心 (4)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /></svg>爱心</button>
   </nav>
+  <dialog id="recap" aria-label="年度记忆">
+    <div class="chapter"><strong>年度记忆</strong><span>2026 — 2027</span></div>
+    <nav aria-label="回顾控制">
+      <button id="hold" aria-label="暂停回顾" title="暂停或播放回顾" autofocus>
+        <svg class="off" aria-hidden="true" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+        <svg class="on" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>
+      </button>
+      <button id="leave" title="退出年度记忆 (Esc)">返回<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </nav>
+    <span id="chapterTitle" role="status"></span>
+    <div id="timeline"></div>
+  </dialog>
   <aside id="hands" aria-label="相机与手势控制" inert>
     <div class="camera-bar">
       <strong id="handState" role="status">隔空手势</strong>

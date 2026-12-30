@@ -1,5 +1,5 @@
 * { box-sizing: border-box }
-[hidden], .intro :is(.signature,#customize,#replay,#album), body:not(.intro) #skip { display: none }
+[hidden], .intro :is(.signature,#customize,#replay,#album,#annual), body:not(.intro) #skip { display: none }
 :root { color-scheme: dark; --cream: #fff1c9 }
 body {
   margin: 0;
@@ -72,6 +72,16 @@ header button { text-shadow: 0 1px 4px #020612 }
 .signature :empty { display: none }
 header nav { position: relative; transition: opacity 190ms, transform 230ms }
 #tools { display: flex }
+#annual { color: #ffe2a8; font-size: 13px; padding: 0 12px; opacity: .96; isolation: isolate; animation: arrive 300ms ease-out }
+#annual::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0;
+  border-radius: 22px;
+  background: linear-gradient(115deg,#ffde9e23,#ffc56608);
+  border: 1px solid #ecca8961;
+  z-index: -1;
+}
 #more { display: none }
 #music.active { opacity: 1; color: var(--cream) }
 #customize { isolation: isolate; gap: 6px; color: #211e23; text-shadow: none; padding: 0 13px; font-size: 13px; margin-right: 8px; opacity: 1 }
@@ -340,6 +350,38 @@ dialog {
   color: var(--cream);
 }
 dialog::backdrop { background: #010310ab; animation: dim 260ms ease-out }
+body:has(#recap[open]) :is(header,#dock,#hands) {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-6px);
+}
+#recap {
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  padding: max(12px,env(safe-area-inset-top)) max(14px,2.4vw);
+  transition: opacity 250ms, transform 280ms;
+}
+#recap::backdrop { background: transparent; animation: none }
+#recap[open] { display: flex; align-items: flex-start; justify-content: space-between; animation: dim 300ms ease-out }
+#recap.leaving { opacity: 0; transform: scale(.99) }
+.chapter { margin-top: 6px; text-shadow: 0 2px 6px #000 }
+.chapter strong { display: block; font: 19px "Songti SC","SimSun",serif; letter-spacing: .16em }
+.chapter span { display: block; margin-top: 6px; font: 11px Georgia,serif; color: #dfbd87; letter-spacing: .19em }
+#recap nav { gap: 6px; font-size: 13px }
+#recap button { opacity: .89; text-shadow: 0 1px 6px #000 }
+#recap button:hover { opacity: 1 }
+#leave { padding: 0 6px }
+#chapterTitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+#timeline {
+  position: absolute;
+  inset: auto 0 max(1px,env(safe-area-inset-bottom));
+  height: 2px;
+  transform-origin: left;
+  background: linear-gradient(90deg,#ffd98550,#ffe6ac);
+}
+body:has(#hands.live) .chapter::after { content: "相机已连接"; display: block; margin-top: 6px; font-size: 11px }
 dialog.closing::backdrop { animation: lighten 300ms ease-out forwards }
 dialog[open] :is(footer,#close,.holly) { animation: dim 155ms 120ms ease-out backwards }
 #viewer.closing article { pointer-events: none }
@@ -552,6 +594,8 @@ button:active { transform: scale(.92) }
 #editor .actions button { flex: 1; border-radius: 24px; border: 1px solid #efd19f66; color: var(--cream); font-size: 14px; opacity: 1; gap: 8px }
 #editor .actions #save { flex: 1.25; border-color: transparent; background: linear-gradient(115deg,#fff2cb,#e9be7e); color: #1d1c25 }
 @media (min-width: 780px) {
+  #tools { display: contents }
+  #annual { order: -1; margin-right: 8px }
   #editor { margin: auto max(16px,2vw) auto auto }
   #editor::backdrop { background: #01031018 }
   .editing #scene { transform: translateX(calc(-199px - max(8px,1vw))); transition-duration: 320ms }
@@ -571,6 +615,8 @@ button:active { transform: scale(.92) }
     transform-origin: top right;
   }
   #more[aria-expanded=false] + #tools { opacity: 0; transform: translateY(-6px) scale(.96); pointer-events: none }
+  body:not(.intro) #tools { width: 282px; flex-wrap: wrap; justify-content: center }
+  #annual { flex-basis: 100% }
   .signature h1 { font-size: 20px }
   .signature p { font-size: 9px; letter-spacing: .14em }
 }
@@ -613,5 +659,6 @@ button:active { transform: scale(.92) }
   .words input, #volume, #devices { font-size: 16px }
 }
 @media (prefers-reduced-motion: reduce) {
+  #recap :is(#hold,#timeline) { display: none }
   *, *::before, *::after, dialog::backdrop { animation: none !important; transition: none !important }
 }

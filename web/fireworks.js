@@ -41,6 +41,7 @@ export function fireworks(u) {
       attribute vec2 trail;
       attribute vec3 tint;
       uniform float seconds,aspect,pixels;
+      uniform vec4 dial;
       varying vec4 light;
       void main(){
         float age=seconds-launch.x;
@@ -79,7 +80,7 @@ export function fireworks(u) {
         }
         gl_Position=vec4(2.*p.x/aspect,1.-2.*p.y,0.,1.);
         gl_PointSize=max(1.4,size*pixels*.001);
-        light=vec4(color,alpha);
+        light=vec4(color,alpha*dial.x);
       }`,
     fragmentShader:`
       varying vec4 light;

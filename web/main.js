@@ -5,6 +5,7 @@ import { handPanel } from './hands.js'
 import { finale } from './flight.js'
 import { edition } from './keepsake.js'
 import { personalize } from './editor.js'
+import { yearFrame, duration, months } from './year.js'
 
 const ui=id=>document.getElementById(id)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -96,6 +97,7 @@ async function boot() {
   reduced.onchange=e=>{
     if(e.matches && elapsed<finale) ui('skip').click()
     setPaused(e.matches)
+    if(recap.open) holding(e.matches)
   }
   ui('motion').onclick=()=>{setPaused(!paused);wake()}
   ui('snow').onclick=()=>{
@@ -125,8 +127,44 @@ async function boot() {
     ui('full').classList.toggle('active',full)
     ui('full').setAttribute('aria-label',full ? '退出全屏':'全屏')
   }
+  const recap=ui('recap'),hold=ui('hold')
+  let playhead=0,held=false,closingAt
+  function holding(value) {
+    held=value
+    hold.classList.toggle('active',value)
+    hold.setAttribute('aria-label',value ? '继续回顾':'暂停回顾')
+    redraw()
+  }
+  ui('annual').onclick=()=>{
+    menu(false)
+    releaseHand()
+    aim(-1)
+    drag=null
+    playhead=0
+    closingAt=undefined
+    holding(reduced.matches)
+    recap.classList.remove('leaving')
+    recap.showModal()
+    resume()
+  }
+  hold.onclick=()=>holding(!held)
+  function leave() {
+    if(closingAt!==undefined) return
+    closingAt=0
+    recap.classList.add('leaving')
+    redraw()
+  }
+  ui('leave').onclick=leave
+  recap.oncancel=e=>{e.preventDefault();leave()}
   window.onkeydown=e=>{
     if(e.repeat || e.altKey || e.ctrlKey || e.metaKey || ui('editor').open) return
+    if(recap.open) {
+      if(e.code==='Space' && !reduced.matches && e.target!==ui('leave')) {
+        e.preventDefault()
+        holding(!held)
+      }
+      return
+    }
     if(e.code==='Escape' && more.classList.contains('active')) return menu(false)
     if(e.code==='KeyG' && !ui('hands').inert) return closeHands()
     if(viewer.open) return
@@ -179,7 +217,7 @@ async function boot() {
       -ball.roll+'rad) scale('+size/100+')'
   }
   const closeHands=handPanel(({tip,action,dx,swipe})=>{
-    if(drag || elapsed<finale || viewer.classList.contains('closing')) return
+    if(recap.open || drag || elapsed<finale || viewer.classList.contains('closing')) return
     const shape=action==='heart' ? 3 : action==='fist' ? 0 : -1
     if(viewer.open) {
       if(shape>=0) {
@@ -266,6 +304,28 @@ async function boot() {
     const dt=Math.max(0,(now-last)/1000)
     last=now
     if(document.hidden || contextLost) return
+    if(recap.open) {
+      if(closingAt!==undefined) closingAt=reduced.matches ? 1 : closingAt+dt/.35
+      else if(!held) {
+        playhead+=dt
+        if(!paused) elapsed+=dt
+      } else if(!dirty) return
+      if(playhead<duration && !(closingAt>=1)) {
+        const frame=yearFrame(playhead,canvas.clientWidth/canvas.clientHeight,reduced.matches)
+        if(closingAt!==undefined) frame.mix*=1-MathUtils.smoothstep(closingAt,0,1)
+        if(playhead>duration-.3) recap.classList.add('leaving')
+        stage.photos.focus.emphasis=0
+        stage.draw(elapsed,angle,snow,weights,orbitTime,1,frame)
+        const title=frame.month>=0 ? months[frame.month] : frame.digit==='2027' ? '2027 新年快乐' : frame.digit
+        if(ui('chapterTitle').textContent!==title) ui('chapterTitle').textContent=title
+        ui('timeline').style.transform='scaleX('+playhead/duration+')'
+        dirty=false
+        return
+      }
+      recap.close()
+      if(compact.matches) more.focus()
+      dirty=true
+    }
     if(ui('editor').open || space!==1) {
       // The panel slides the canvas by half its occupied width. Follow its
       // actual transform so paused previews and reduced motion stay in sync.

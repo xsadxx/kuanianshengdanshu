@@ -209,7 +209,7 @@ function numerals(u) {
   stars.renderOrder=8
   const previous={'3':'2026','2':'3','1':'2','2027':'1','2026':'2026'}
   let last
-  return {stars,update({digit,reveal,t,bloom,y,radius}) {
+  return {stars,update({digit,reveal,t,bloom,y,radius,mix}) {
     stars.visible=reveal>0
     if(!stars.visible) return
     if(last!==digit) {
@@ -220,14 +220,14 @@ function numerals(u) {
     }
     const when=digit==='2027' ? midnight : midnight-Number(digit)
     ink.beat.value=smoothstep(t,when,when+.32)
-    ink.reveal.value=reveal
+    ink.reveal.value=reveal*mix
     ink.size.value=radius*(1.24+.93*bloom)
     ink.center.value=1-2*y+.062*bloom
   }}
 }
 
 export function yearArt(u) {
-  const uniforms={seconds:{value:0},aspect:u.aspect,pixels:u.pixels}
+  const uniforms={seconds:{value:0},aspect:u.aspect,pixels:u.pixels,dial:u.dial}
   const clock=clockFace(),title=captions(),numbers=numerals(uniforms),sparks=fireworks(uniforms)
   const feature=new T.Group()
   feature.add(clock,sparks,numbers.stars)
@@ -246,6 +246,7 @@ export function yearArt(u) {
     face.rect.value.set(0,1-2*y,2.56*radius/aspect,2.56*radius)
     sparks.visible=!still && t>midnight-.86 && t<30.6
     title.update(frame)
+    title.label.material.uniforms.opacity.value*=mix
     numbers.update(frame)
   }}
 }
