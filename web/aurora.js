@@ -6,6 +6,7 @@ import { lake, snowfall } from './lake.js'
 import { greeting } from './greeting.js'
 import { photoOrbs } from './orbs.js'
 import { dress } from './ornaments.js'
+import { yearArt } from './year-art.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 export async function createStage(canvas) {
@@ -48,6 +49,7 @@ export async function createStage(canvas) {
   rim.position.set(4,1,-3)
   art.add(key,rim,new T.HemisphereLight(0xffedd8,0x9c623c,.49))
   const origin=new T.Vector3()
+  let recap
 
   function fit(width,height,ratio) {
     camera.aspect=u.aspect.value=width/height
@@ -81,6 +83,12 @@ export async function createStage(canvas) {
     u.waterline.value=.5+.5*origin.set(0,0,0).project(camera).y
     const star=fly(f)
     const mix=year ? year.mix : 0
+    if(year && !recap) {
+      recap=yearArt(u)
+      art.add(recap.feature)
+      layer.add(recap.label)
+    }
+    recap?.update(year)
     ornaments(1-mix)
     photos.arrange(camera,frame,orbitTime,year)
     if(year) {
