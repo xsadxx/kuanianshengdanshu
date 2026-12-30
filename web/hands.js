@@ -1,11 +1,11 @@
 import { capture } from './capture.js'
 import { gestures } from './gestures.js'
+import { cameraChoices } from './pairing.js'
 
 const ui=id=>document.getElementById(id)
-const help='在“移动设备”中选择一加 15，开启“用作连接的相机”'
 const errors={
-  NotAllowedError:'相机权限未开启。请在浏览器地址栏允许相机，或用 Edge 打开本地网页。',
-  NotFoundError:'没有可用的摄像头，或连接已断开。'+help,
+  NotAllowedError:'相机权限未开启。请在浏览器地址栏允许此页使用相机，再重试。',
+  NotFoundError:'相机不可用或已断开。请确认手机相机已开启，再重新检测。',
   NotReadableError:'相机正被占用或手机暂停了画面。请关闭其他相机应用，再重新开启。',
   TimeoutError:'未收到可识别的画面。请在手机上允许使用相机，确认画面没有暂停后重试。',
   OverconstrainedError:'所选摄像头不可用，请重新选择。'
@@ -41,92 +41,130 @@ function trace(canvas,hands,aspect) {
 export function handPanel(onGesture) {
   const panel=ui('hands'),toggle=ui('gesture'),start=ui('startHands'),camera=ui('devices')
   const video=ui('preview'),joints=ui('joints'),label=ui('handState'),notice=ui('notice')
+  const rescan=ui('rescan'),state=ui('deviceState'),access=ui('cameraAccess')
+  const windows=/Windows/i.test(navigator.userAgent)
   const media=navigator.mediaDevices
-  ui('pair').hidden=!/Windows/i.test(navigator.userAgent)
-  let stop,track,refresh=0
+  let stop,track,refresh=0,choice='',wired=false
   const supported=media?.getUserMedia && video.requestVideoFrameCallback
+  const title=windows ? '手机配对' : '隔空手势'
+  ui('pairing').hidden=!windows
+  panel.classList.toggle('windows',windows)
+  function entry(live) {
+    toggle.classList.toggle('phone',windows && !live)
+    toggle.querySelector('span').textContent=live ? '手势中' : windows ? title : '手势'
+    toggle.setAttribute('aria-label',live ? '关闭手势' : windows ? '手机配对与手势控制' : '手势控制')
+    toggle.title=toggle.getAttribute('aria-label')+' (G)'
+  }
+  entry(false)
   function details(show) {
     panel.classList.toggle('details',show)
     ui('instructions').setAttribute('aria-expanded',String(show))
+    if(!stop) label.textContent=show ? '手势说明' : title
+    panel.scrollTop=0
   }
   function disconnect() {
+    ++refresh
     stop?.()
     stop=track=undefined
-    panel.classList.remove('live')
+    panel.classList.remove('live','connecting')
+    entry(false)
     details(false)
     start.disabled=!supported
+    start.classList.remove('active')
     start.querySelector('span').textContent='开启摄像头'
-    label.textContent='隔空手势'
+    notice.textContent=''
+    access.hidden=true
     ui('speed').textContent=''
     joints.getContext('2d').clearRect(0,0,joints.width,joints.height)
     onGesture({kind:'lost'})
   }
-  async function devices() {
-    const id=++refresh
-    const sources=(await media.enumerateDevices()).filter(d=>d.kind==='videoinput')
-    if(id!==refresh || panel.inert) return
-    const selection=track ? track.getSettings().deviceId : camera.value
-    if(!sources.length || !sources[0].label) {
-      camera.replaceChildren(new Option('默认摄像头',''))
-      return
-    }
-    camera.replaceChildren(...sources.map(d=>new Option(d.label,d.deviceId)))
-    const phone=sources.find(d=>/oneplus|一加|connected camera|移动设备/i.test(d.label))
-    if(sources.some(d=>d.deviceId===selection)) camera.value=selection
-    else if(phone) camera.value=phone.deviceId
-  }
   function refreshDevices() {
-    devices().catch(error=>{
+    if(panel.inert || document.hidden || !supported || (stop && !track)) return
+    const id=++refresh
+    state.textContent='正在检测相机'
+    media.enumerateDevices().then(devices=>{
+      if(id!==refresh) return
+      const current=track ? track.getSettings().deviceId : choice
+      const {sources,selected,state:status}=cameraChoices(devices,current,wired)
+      camera.replaceChildren(...sources.map((d,i)=>new Option(d.label || '摄像头 '+(i+1),d.deviceId)))
+      camera.hidden=!selected
+      if(selected) camera.value=selected.deviceId
+      state.textContent=status
+      if(!stop) start.querySelector('span').textContent=selected ? '开启摄像头' : '开启默认摄像头'
+    },error=>{
+      if(id!==refresh) return
       console.warn(error.name)
-      notice.textContent='无法列出相机，请在浏览器中允许摄像头权限。'
+      state.textContent='无法读取相机列表'
+      camera.replaceChildren()
+      camera.hidden=true
+      if(!stop) start.querySelector('span').textContent='开启默认摄像头'
     })
+  }
+  function route(usb) {
+    if(wired===usb) return
+    wired=usb
+    choice=''
+    ui('wireless').setAttribute('aria-pressed',String(!usb))
+    ui('usb').setAttribute('aria-pressed',String(usb))
+    ui('wifiSteps').hidden=usb
+    ui('usbSteps').hidden=!usb
+    if(supported) notice.textContent=''
+    access.hidden=true
+    refreshDevices()
   }
   function close() {
     disconnect()
     panel.inert=true
     toggle.setAttribute('aria-expanded','false')
     media?.removeEventListener('devicechange',refreshDevices)
+    window.removeEventListener('focus',refreshDevices)
   }
   function open() {
     panel.inert=false
     toggle.setAttribute('aria-expanded','true')
+    label.textContent=title
     start.disabled=!supported
+    ui('cameraSource').hidden=!supported
     if(!supported) {
       notice.textContent='当前浏览器无法调用摄像头，请用新版 Edge 或 Chrome 打开本地网页。'
       return
     }
-    notice.textContent=help
+    notice.textContent=''
     refreshDevices()
     media.addEventListener('devicechange',refreshDevices)
+    window.addEventListener('focus',refreshDevices)
   }
   function connect() {
     disconnect()
     const read=gestures()
     let measured=-Infinity
-    start.disabled=true
-    label.textContent='等待相机'
-    start.querySelector('span').textContent='正在连接'
-    notice.textContent='请允许浏览器和手机使用摄像头。可随时点右上角关闭。'
+    panel.classList.add('connecting')
+    start.classList.add('active')
+    label.textContent='等待相机授权'
+    start.querySelector('span').textContent='取消连接'
+    notice.textContent='请在浏览器中允许使用摄像头。连接手机时，请留意手机上的确认提示。'
     stop=capture(video,camera.value,{
       connected(input) {
         track=input
         refreshDevices()
-        label.textContent='正在连接'
-        notice.textContent='正在载入本地手势模型，请保持手机画面开启。'
+        label.textContent='等待相机画面'
+        notice.textContent='正在载入本地手势模型。请保持手机相机开启。'
       },
       ready() {
-        panel.classList.add('live')
-        panel.scrollTop=0
+        panel.classList.replace('connecting','live')
+        entry(true)
+        start.querySelector('span').textContent='断开相机'
         label.textContent='请抬手'
         const virtual=/OBS Virtual Camera/i.test(track.label)
-        notice.textContent=virtual ? '当前为 OBS 虚拟相机。'+help : ''
+        notice.textContent=virtual ? '当前是 OBS 虚拟相机。如需手机画面，请切换相机。' : ''
         details(virtual)
       },
       muted(muted) {
         if(muted) {
           label.textContent='画面暂停'
+          joints.getContext('2d').clearRect(0,0,joints.width,joints.height)
           onGesture({kind:'lost'})
-        }
+        } else label.textContent='等待相机画面'
       },
       result(data,aspect) {
         const motion=read(data,aspect)
@@ -141,6 +179,7 @@ export function handPanel(onGesture) {
       failed(error) {
         disconnect()
         refreshDevices()
+        access.hidden=!windows || error.name!=='NotAllowedError'
         if(!Object.hasOwn(errors,error.name)) console.error(error)
         notice.textContent=Object.hasOwn(errors,error.name) ? errors[error.name] : '手势识别未能启动，请使用本地启动程序和新版 Edge 重试。'
       }
@@ -149,9 +188,26 @@ export function handPanel(onGesture) {
   toggle.onclick=()=>panel.inert ? open() : close()
   ui('endHands').onclick=close
   ui('instructions').onclick=()=>details(!panel.classList.contains('details'))
-  start.onclick=connect
-  camera.onchange=()=>{if(stop) connect()}
-  document.addEventListener('visibilitychange',()=>{if(document.hidden && stop) close()})
+  ui('wireless').onclick=()=>route(false)
+  ui('usb').onclick=()=>route(true)
+  rescan.onclick=()=>{
+    if(!stop) notice.textContent=''
+    refreshDevices()
+  }
+  start.onclick=()=>{
+    if(!stop) return connect()
+    disconnect()
+    refreshDevices()
+  }
+  camera.onchange=()=>{
+    choice=camera.value
+    if(stop) disconnect()
+    refreshDevices()
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && stop) close()
+    else refreshDevices()
+  })
   window.addEventListener('pagehide',close)
   return close
 }
