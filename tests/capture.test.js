@@ -5,7 +5,7 @@ import { capture } from '../web/capture.js'
 
 function camera(t) {
   const state={sent:[],received:[],errors:[],closed:0,ready:0}
-  const track={stop(){state.closed++}}
+  const track={stop(){state.closed++},getSettings(){return {deviceId:'phone'}}}
   const video={videoWidth:1280,videoHeight:720,readyState:4,async play(){},
     requestVideoFrameCallback(fn){state.next=fn;return 5},
     cancelVideoFrameCallback(id){assert.equal(id,5);state.next=null}}
@@ -46,6 +46,18 @@ test('cancelled permission request releases late video without starting inferenc
   await tick()
   assert.equal(state.closed,1)
   assert.equal(state.worker,undefined)
+})
+
+test('a substituted camera is stopped before preview or inference starts',async t=>{
+  const {state,track,video,access,stream}=camera(t)
+  track.getSettings=()=>({deviceId:'desk'})
+  access.resolve(stream)
+  await tick()
+  assert.deepEqual(state.errors,['OverconstrainedError'])
+  assert.equal(state.ready,0)
+  assert.equal(state.closed,1)
+  assert.equal(state.worker,undefined)
+  assert.equal(video.srcObject,null)
 })
 
 test('one frame at a time, no muted input and full cleanup when the phone disconnects',async t=>{

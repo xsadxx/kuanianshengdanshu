@@ -77,6 +77,8 @@ export function capture(video,device,callbacks) {
     const [input]=stream.getVideoTracks()
     if(stopped) return input.stop()
     track=input
+    const {deviceId}=track.getSettings()
+    if(device && deviceId && deviceId!==device) throw new DOMException('Unexpected camera','OverconstrainedError')
     track.onended=()=>fail(new DOMException('Camera disconnected','NotFoundError'))
     track.onmute=pause
     video.srcObject=stream

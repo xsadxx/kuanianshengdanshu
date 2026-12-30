@@ -92,7 +92,7 @@ export function handPanel(onGesture) {
     if(!stop) start.disabled=true
     media.enumerateDevices().then(devices=>{
       if(id!==refresh) return
-      if(retry) {
+      if(retry && !stop) {
         const {enabled,state:status}=reconnectStatus(devices,retry.id)
         state.textContent=status
         start.disabled=!enabled
@@ -119,7 +119,7 @@ export function handPanel(onGesture) {
       state.textContent='无法读取相机列表'
       camera.replaceChildren()
       camera.hidden=true
-      if(retry) return
+      if(retry && !stop) return
       start.disabled=false
       if(!stop) start.querySelector('span').textContent='开启默认摄像头'
     })
@@ -159,9 +159,10 @@ export function handPanel(onGesture) {
     window.addEventListener('focus',refreshDevices)
   }
   function connect() {
-    const reconnecting=Boolean(retry)
+    const previous=retry
     const target=retry || {id:camera.value,name:camera.selectedOptions[0]?.textContent}
     disconnect()
+    retry=previous
     let read=gestures(),measured=-Infinity
     panel.classList.add('connecting')
     start.classList.add('active')
@@ -179,6 +180,7 @@ export function handPanel(onGesture) {
         notice.textContent='正在载入本地手势模型。请保持手机相机开启。'
       },
       ready() {
+        retry=undefined
         panel.classList.replace('connecting','live')
         entry(true)
         start.querySelector('span').textContent='断开相机'
@@ -209,10 +211,15 @@ export function handPanel(onGesture) {
         onGesture(motion)
       },
       failed(error) {
-        const lost=reconnecting || track || (target.id && ['NotFoundError','OverconstrainedError'].includes(error.name))
-        disconnect(lost ? target : undefined)
+        const ended=track && error.name==='NotFoundError'
+        const missing=target.id && ['NotFoundError','OverconstrainedError'].includes(error.name)
+        disconnect(previous || track || missing ? target : undefined)
         refreshDevices()
-        if(lost && error.name==='NotFoundError') return
+        if(ended) return
+        if(missing) {
+          notice.textContent='无法打开原相机。请确认手机相机已开启，或点“更换相机”重新选择。'
+          return
+        }
         access.hidden=!windows || error.name!=='NotAllowedError'
         if(!Object.hasOwn(errors,error.name)) console.error(error)
         notice.textContent=Object.hasOwn(errors,error.name) ? errors[error.name] : '手势识别未能启动，请使用本地启动程序和新版 Edge 重试。'
@@ -230,12 +237,15 @@ export function handPanel(onGesture) {
     refreshDevices()
   }
   rescan.onclick=()=>{
-    if(!stop) notice.textContent=''
+    if(!stop) {
+      notice.textContent=''
+      access.hidden=true
+    }
     refreshDevices()
   }
   start.onclick=()=>{
     if(!stop) return connect()
-    disconnect()
+    disconnect(retry)
     refreshDevices()
   }
   camera.onchange=()=>{
