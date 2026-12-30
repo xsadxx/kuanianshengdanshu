@@ -1,6 +1,7 @@
 import { capture } from './capture.js'
 import { gestures } from './gestures.js'
 import { cameraChoices, reconnectStatus } from './pairing.js'
+import { phoneCamera } from './phone.js'
 
 const ui=id=>document.getElementById(id)
 const errors={
@@ -44,8 +45,11 @@ export function handPanel(onGesture) {
   const rescan=ui('rescan'),state=ui('deviceState'),access=ui('cameraAccess')
   const windows=/Windows/i.test(navigator.userAgent)
   const media=navigator.mediaDevices
-  let stop,track,retry,refresh=0,choice='',wired=false
+  let stop,track,retry,cancelPhone,refresh=0,choice='',wired=false
   const supported=media?.getUserMedia && video.requestVideoFrameCallback
+  let direct=windows && location.hostname==='127.0.0.1' && !ui('engine')
+  ui('scan').hidden=!direct
+  if(direct) ui('wireless').lastChild.textContent='Windows'
   const title=windows ? '手机配对' : '隔空手势'
   ui('pairing').hidden=!windows
   panel.classList.toggle('windows',windows)
@@ -56,6 +60,14 @@ export function handPanel(onGesture) {
     toggle.title=toggle.getAttribute('aria-label')+' (G)'
   }
   entry(false)
+  function resetCode() {
+    ui('phoneCode').hidden=true
+    ui('phoneCode').removeAttribute('src')
+    ui('phoneAddress').textContent=''
+    ui('phoneStatus').textContent='无需账号，手机直接连接电脑'
+    start.querySelector('span').textContent='生成二维码'
+    start.disabled=false
+  }
   function details(show) {
     panel.classList.toggle('details',show)
     ui('instructions').setAttribute('aria-expanded',String(show))
@@ -64,6 +76,8 @@ export function handPanel(onGesture) {
   }
   function disconnect(previous) {
     ++refresh
+    cancelPhone?.()
+    cancelPhone=undefined
     stop?.()
     stop=track=undefined
     panel.classList.remove('live','connecting','paused')
@@ -78,6 +92,7 @@ export function handPanel(onGesture) {
     start.disabled=!supported
     start.classList.remove('active')
     start.querySelector('span').textContent=retry ? '重新连接' : '开启摄像头'
+    if(direct) resetCode()
     if(retry) label.textContent='相机已断开'
     notice.textContent=''
     access.hidden=true
@@ -86,7 +101,7 @@ export function handPanel(onGesture) {
     onGesture({kind:'lost'})
   }
   function refreshDevices() {
-    if(panel.inert || document.hidden || !supported || (stop && !track)) return
+    if(direct || panel.inert || document.hidden || !supported || (stop && !track)) return
     const id=++refresh
     state.textContent='正在检测相机'
     if(!stop) start.disabled=true
@@ -128,17 +143,35 @@ export function handPanel(onGesture) {
       if(!stop) start.querySelector('span').textContent='开启默认摄像头'
     })
   }
-  function route(usb) {
-    if(wired===usb) return
-    wired=usb
+  function route(method) {
+    direct=method==='scan'
+    wired=method==='usb'
     choice=''
-    ui('wireless').setAttribute('aria-pressed',String(!usb))
-    ui('usb').setAttribute('aria-pressed',String(usb))
-    ui('wifiSteps').hidden=usb
-    ui('usbSteps').hidden=!usb
-    if(supported) notice.textContent=''
-    access.hidden=true
+    panel.classList.toggle('direct',direct)
+    for(const id of ['scan','wireless','usb']) ui(id).setAttribute('aria-pressed',String(method===id))
+    ui('scanSteps').hidden=!direct
+    ui('wifiSteps').hidden=method!=='wireless'
+    ui('usbSteps').hidden=!wired
+    disconnect()
+    if(!direct && !supported) notice.textContent='当前浏览器无法调用摄像头，请用新版 Edge 或 Chrome 打开本地网页。'
     refreshDevices()
+  }
+  function displayCode() {
+    disconnect()
+    start.disabled=true
+    ui('phoneStatus').textContent='正在生成一次性配对码'
+    cancelPhone=phoneCamera((state,data)=>{
+      start.disabled=false
+      start.querySelector('span').textContent='刷新二维码'
+      ui('phoneCode').hidden=state==='paired'
+      if(state==='waiting') ui('phoneCode').src=data.qr
+      ui('phoneAddress').textContent=data.address
+      ui('phoneStatus').textContent=state==='seen' ? '手机已扫码，请开启相机' :
+        state==='paired' ? '正在接收手机画面' : '用手机扫码 · 5 分钟内有效'
+    },connect,message=>{
+      disconnect()
+      ui('phoneStatus').textContent=message
+    })
   }
   function close() {
     disconnect()
@@ -150,22 +183,15 @@ export function handPanel(onGesture) {
   function open() {
     panel.inert=false
     toggle.setAttribute('aria-expanded','true')
-    label.textContent=title
-    start.disabled=!supported
     ui('cameraSource').hidden=!supported
-    if(!supported) {
-      notice.textContent='当前浏览器无法调用摄像头，请用新版 Edge 或 Chrome 打开本地网页。'
-      return
-    }
-    notice.textContent=''
-    refreshDevices()
-    media.addEventListener('devicechange',refreshDevices)
+    route(direct ? 'scan' : wired ? 'usb' : 'wireless')
+    media?.addEventListener('devicechange',refreshDevices)
     window.addEventListener('focus',refreshDevices)
   }
-  function connect() {
+  function connect(source) {
     const previous=retry
     const target=retry ? {id:retry.id,name:retry.name} : {id:camera.value,name:camera.selectedOptions[0]?.textContent}
-    disconnect()
+    if(!source) disconnect()
     retry=previous
     let read=gestures(),measured=-Infinity
     panel.classList.add('connecting')
@@ -215,6 +241,11 @@ export function handPanel(onGesture) {
         onGesture(motion)
       },
       failed(error) {
+        if(source) {
+          disconnect()
+          ui('phoneStatus').textContent='手机画面已中断，请重新扫码'
+          return
+        }
         const ended=track && error.name==='NotFoundError'
         const missing=target.id && ['NotFoundError','OverconstrainedError'].includes(error.name)
         disconnect(previous || track || missing ? target : undefined)
@@ -229,13 +260,14 @@ export function handPanel(onGesture) {
         if(!Object.hasOwn(errors,error.name)) console.error(error)
         notice.textContent=Object.hasOwn(errors,error.name) ? errors[error.name] : '手势识别未能启动，请使用本地启动程序和新版 Edge 重试。'
       }
-    })
+    },source)
   }
   toggle.onclick=()=>panel.inert ? open() : close()
   ui('endHands').onclick=close
   ui('instructions').onclick=()=>details(!panel.classList.contains('details'))
-  ui('wireless').onclick=()=>route(false)
-  ui('usb').onclick=()=>route(true)
+  for(const id of ['scan','wireless','usb']) {
+    ui(id).onclick=()=>{if(ui(id).getAttribute('aria-pressed')!=='true') route(id)}
+  }
   ui('changeCamera').onclick=()=>{
     choice=''
     disconnect()
@@ -249,7 +281,7 @@ export function handPanel(onGesture) {
     refreshDevices()
   }
   start.onclick=()=>{
-    if(!stop) return connect()
+    if(!stop) return direct ? displayCode() : connect()
     disconnect(retry)
     refreshDevices()
   }

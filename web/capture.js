@@ -1,5 +1,5 @@
 // The caller can cancel even while the browser's permission prompt is open.
-export function capture(video,device,callbacks) {
+export function capture(video,device,callbacks,source) {
   let stopped=false,worker,track,request,timeout
   let busy=false,started=false,paused=false,discard=false,aspect
   function stop() {
@@ -73,7 +73,7 @@ export function capture(video,device,callbacks) {
   async function start() {
     const videoOptions={width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}
     if(device) videoOptions.deviceId={exact:device}
-    const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:videoOptions})
+    const stream=source || await navigator.mediaDevices.getUserMedia({audio:false,video:videoOptions})
     const [input]=stream.getVideoTracks()
     if(stopped) return input.stop()
     track=input

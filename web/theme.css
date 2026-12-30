@@ -180,6 +180,17 @@ header nav { position: relative; transition: opacity 190ms, transform 230ms }
   transition: transform 230ms cubic-bezier(.2,.78,.24,1);
 }
 .routes:has(#usb[aria-pressed=true])::before { transform: translateX(100%) }
+.routes:has(#scan:not([hidden]))::before { width: calc((100% - 6px) / 3) }
+.routes:has(#scan:not([hidden])):has(#wireless[aria-pressed=true])::before { transform: translateX(100%) }
+.routes:has(#scan:not([hidden])):has(#usb[aria-pressed=true])::before { transform: translateX(200%) }
+.routes:has(#scan:not([hidden])) button { gap: 4px; font-size: 12px }
+.routes:has(#scan:not([hidden])) svg { width: 15px }
+#hands.direct #cameraSource { display: none }
+#scanSteps { text-align: center; animation: arrive 200ms ease-out }
+#phoneCode:not([hidden]) { display: block; width: min(222px,100%,37dvh); margin: 15px auto 12px; border-radius: 12px; animation: arrive 200ms ease-out }
+#phoneStatus { display: block; font-size: 14px; font-weight: 500; color: var(--cream) }
+#phoneAddress { display: block; font: 12px/1.8 monospace; color: #c6dcfc }
+#scanSteps p { margin: 8px auto; font-size: 12px; line-height: 1.65; color: #c0cee6; text-wrap: pretty }
 .routes button { flex: 1; font-size: 13px; color: #c3d1ec; letter-spacing: .03em }
 .routes [aria-pressed=true] { opacity: 1; color: var(--cream) }
 #pairing ol { margin: 0 0 8px; padding: 0; list-style: none; counter-reset: step }
