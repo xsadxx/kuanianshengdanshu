@@ -32,6 +32,7 @@
   <select id="length" aria-label="验收项目">
     <option value="12">常规检查</option>
     <option value="120">持续切换两分钟</option>
+    <option value="draw">逐帧绘制耗时</option>
     <option value="restore">检查画面恢复</option>
   </select>
   <button id="start">开始验收</button>
@@ -118,12 +119,43 @@
   function weights(mode) {
     return shapes.map((_,i)=>i===mode ? 1 : 0)
   }
+  function transition(x) {
+    const i=Math.floor(x)%4
+    const a=Math.min(1,(x%1)/.395)
+    const b=a*a*(3-2*a)
+    const mix=weights(i)
+    mix[i]=1-b
+    mix[(i+1)%4]=b
+    stage.draw(finale+x,x*1.4,1,mix)
+  }
+
+  // A synchronous readback includes GPU completion. This is a separate cost
+  // measurement, never mixed into the animation-frame rate.
+  async function drawTime(gl) {
+    state.textContent='正在测量绘制和像素回读耗时'
+    const pixel=new Uint8Array(4),times=[]
+    for(let i=0;i<120;i++) {
+      if(i%6===0) await frame()
+      if(interrupted) throw Error('页面被隐藏或图形上下文丢失，请重新测试')
+      const begin=performance.now()
+      if(i<40) stage.draw(finale*i/40)
+      else transition((i-40)/20)
+      gl.readPixels(canvas.width/2,canvas.height/2,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+      times.push(performance.now()-begin)
+      if(!pixel[3] || gl.getError()!==gl.NO_ERROR) throw Error('像素回读失败')
+    }
+    const {p95,worst}=report(times)
+    const within=times.filter(n=>n<=1000/60).length
+    state.textContent='绘制含回读 · '+within+' / 120 帧在 16.67 ms 内 · P95 '+p95.toFixed(2)+
+      ' ms · 最长 '+worst.toFixed(2)+' ms · 不含浏览器调度和屏幕呈现'
+  }
+
   async function run() {
     interrupted=document.hidden
     ui('results').replaceChildren()
     const height=Number(ui('size').value),width=height*16/9
     const check=ui('length').value
-    ui('results').closest('table').hidden=check==='restore'
+    ui('results').closest('table').hidden=check==='restore' || check==='draw'
     const cold=!stage
     const began=performance.now()
     if(cold) stage=await createStage(canvas)
@@ -137,6 +169,7 @@
     ui('info').textContent=canvas.width+' × '+canvas.height+' · '+(cold?'场景初始化':'重设尺寸')+' '+init.toFixed(0)+' ms · '+gpu
     if(canvas.width!==width || canvas.height!==height) throw Error('绘图缓冲区尺寸不符合测试要求')
     if(check==='restore') return restore(gl)
+    if(check==='draw') return drawTime(gl)
     await measure('空载',3,()=>{})
     await measure('开场',finale,t=>stage.draw(t))
     for(const [i,name] of shapes.entries()) {
@@ -144,16 +177,7 @@
       await measure(name,6,t=>stage.draw(finale+t,0,1,shape))
     }
     for(let block=0;block<Number(check);block+=12) {
-      await measure('切换 '+(block/12+1),12,t=>{
-        const x=block+t
-        const i=Math.floor(x)%4
-        const a=Math.min(1,(x%1)/.395)
-        const b=a*a*(3-2*a)
-        const mix=weights(i)
-        mix[i]=1-b
-        mix[(i+1)%4]=b
-        stage.draw(finale+x,x*1.4,1,mix)
-      })
+      await measure('切换 '+(block/12+1),12,t=>transition(block+t))
     }
     state.textContent='完成 · 使用浏览器动画帧间隔，包含慢帧'
   }
