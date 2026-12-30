@@ -1,5 +1,7 @@
 # 素材与代码出处
 
+本机扫码配对使用 [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 生成二维码，Copyright (c) 2009 Kazuhiko Arase，使用下列 MIT 许可。
+
 手写祝词使用 [Pinyon Script](https://github.com/google/fonts/tree/main/ofl/pinyonscript)。随本地字体保留 [SIL Open Font License 1.1](web/Pinyon-OFL.txt)。
 
 场景、雪花、装饰物和照片聚散以 [Grand Luxury Tree](https://github.com/Timo8848/gesture-Christmas_tree-3d_with_photo) 的 Three.js 实现为基础调整。保留其许可声明。

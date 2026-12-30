@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.5.0",
+    "qrcode-generator": "2.0.4",
     "three": "0.180.0"
   }
 }
