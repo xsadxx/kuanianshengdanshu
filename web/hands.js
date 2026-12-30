@@ -93,7 +93,11 @@ export function handPanel(onGesture) {
     media.enumerateDevices().then(devices=>{
       if(id!==refresh) return
       if(retry && !stop) {
-        const {enabled,state:status}=reconnectStatus(devices,retry.id)
+        const {enabled,found,state:status}=reconnectStatus(devices,retry.id)
+        if(found && retry.missing) {
+          notice.textContent=''
+          retry.missing=false
+        }
         state.textContent=status
         start.disabled=!enabled
         return
@@ -160,7 +164,7 @@ export function handPanel(onGesture) {
   }
   function connect() {
     const previous=retry
-    const target=retry || {id:camera.value,name:camera.selectedOptions[0]?.textContent}
+    const target=retry ? {id:retry.id,name:retry.name} : {id:camera.value,name:camera.selectedOptions[0]?.textContent}
     disconnect()
     retry=previous
     let read=gestures(),measured=-Infinity
@@ -217,6 +221,7 @@ export function handPanel(onGesture) {
         refreshDevices()
         if(ended) return
         if(missing) {
+          target.missing=true
           notice.textContent='无法打开原相机。请确认手机相机已开启，或点“更换相机”重新选择。'
           return
         }

@@ -14,7 +14,7 @@ test('only the original camera can be reconnected, even when another input has i
   for(const devices of [[],[usb,virtual],[audio],[replacement],[usb,webcam,replacement]]) {
     assert.equal(reconnectStatus(devices,phone.deviceId).enabled,false)
   }
-  assert.equal(reconnectStatus([usb,renamed],phone.deviceId).enabled,true)
+  assert.deepEqual(reconnectStatus([usb,renamed],phone.deviceId),{enabled:true,found:true,state:'已检测到原相机'})
   assert.equal(reconnectStatus([phone],undefined).enabled,false)
 })
 

@@ -6,7 +6,7 @@ const usb=/\b(usb|uvc)\b/i
 export function reconnectStatus(devices,id) {
   if(!id) return {enabled:false,state:'无法确认原相机，请重新选择'}
   const inputs=devices.filter(d=>d.kind==='videoinput')
-  if(inputs.some(d=>d.deviceId===id)) return {enabled:true,state:'已检测到原相机'}
+  if(inputs.some(d=>d.deviceId===id)) return {enabled:true,found:true,state:'已检测到原相机'}
   if(inputs.some(d=>!d.deviceId)) return {enabled:true,state:'需重新授权原相机'}
   return {enabled:false,state:'等待原相机接入'}
 }
