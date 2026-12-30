@@ -34,7 +34,7 @@ export function pose({landmarks,worldLandmarks},aspect,pinched=false) {
   return {kind:'rest'}
 }
 
-const hold={fist:145,palm:165,pinch:95,heart:200}
+const commands=new Set(['fist','palm','pinch','heart'])
 
 // Require a steady pose, not a particular frame rate. Ignore a brief tracking
 // dropout, but never interpret a newly acquired hand as a large swipe.
@@ -74,7 +74,8 @@ export function gestures() {
       pointTime=time
     }
     if(kind==='pinch' || time-pointTime<230) result.tip=tip
-    if(!Object.hasOwn(hold,kind) || time-since<hold[kind] || frames<3) return result
+    // Three observations over at least 95 ms leave room for inference and jitter.
+    if(!commands.has(kind) || time-since<95 || frames<3) return result
     if(active!==kind) {
       active=result.action=kind
       lastSeen=time

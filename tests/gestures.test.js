@@ -23,6 +23,33 @@ function hand(kind,x=.5,aspect=1,scale=.2) {
 }
 const empty={landmarks:[],worldLandmarks:[]}
 
+function checkHold(data,kind) {
+  for(const fps of [15,20,25,30]) {
+    const read=gestures()
+    const actions=[]
+    for(let i=0;i<fps;i++) {
+      const time=i*1000/fps
+      const {action}=read({...data,time},1)
+      if(action) actions.push({action,time})
+    }
+    assert.equal(actions.length,1,kind+' at '+fps+' fps')
+    assert.equal(actions[0].action,kind)
+    assert.ok(actions[0].time>=95 && actions[0].time<=Math.max(120,2000/fps))
+  }
+}
+
+test('stable commands fire once across frame rates and transient poses do not fire',()=>{
+  for(const kind of ['fist','palm','pinch']) {
+    const data=hand(kind)
+    checkHold(data,kind)
+    const read=gestures()
+    for(const time of [0,30,60,90]) assert.equal(read({...data,time},1).action,undefined)
+    read({...empty,time:95},1)
+    for(const time of [100,205]) assert.equal(read({...data,time},1).action,undefined)
+    assert.equal(read({...data,time:245},1).action,kind)
+  }
+})
+
 test('finger extension and pinch use hand scale, not camera pixels or handedness',()=>{
   for(const kind of ['palm','pinch','fist','point']) {
     for(const aspect of [16/9,1,9/16]) for(const size of [.08,.19]) {
@@ -48,6 +75,7 @@ test('a heart needs both index tips above both thumbs and separate wrists',()=>{
   assert.equal(pose(pair,1).kind,'heart')
   pair.landmarks.reverse()
   assert.equal(pose(pair,1).kind,'heart')
+  checkHold(pair,'heart')
   const read=gestures()
   const actions=[0,80,150,220,280].map(time=>read({...pair,time},1).action)
   assert.deepEqual(actions.filter(Boolean),['heart'])
