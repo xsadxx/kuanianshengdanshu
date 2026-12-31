@@ -116,12 +116,12 @@ function captions() {
     if(month>=0) {
       ctx.font='119px '+han
       ctx.fillText([...months[month]].join(' '),768,171)
-      ctx.font='43px Georgia,serif'
+      ctx.font='49px Georgia,serif'
       ctx.fillText(english[month].split('').join(' ')+'   ·   2 0 2 6',768,276)
       for(const side of [-1,1]) {
-        ctx.fillRect(768+side*243,131,side*288,3)
+        ctx.fillRect(768+side*276,131,side*260,3)
         ctx.save()
-        ctx.translate(768+side*243,132)
+        ctx.translate(768+side*276,132)
         ctx.rotate(Math.PI/4)
         ctx.fillRect(-10,-10,20,20)
         ctx.restore()
@@ -135,23 +135,23 @@ function captions() {
     texture.needsUpdate=true
   }
   label.renderOrder=18
-  return {label,update({aspect,month,step,t,still}) {
+  return {label,update({aspect,month,step,t,still,radius,y,mix}) {
     const end=t>=midnight
     label.visible=month>=0 || end
     if(!label.visible) return
     words(month)
     const amount=end ? smoothstep(t,24.4,25.2)*(1-smoothstep(t,29.58,30.25))
       : smoothstep(step-month,0,.19)*(1-smoothstep(step-month,.84,1))
-    const width=end ? Math.min(.93*aspect,.612) : Math.min(.78*aspect,.416)
-    const y=end && !still ? .666 : .869
-    ink.rect.value.set(0,1-2*y-.015*(1-amount),width/aspect,width/4)
-    ink.opacity.value=amount
+    const width=end ? Math.min(.95*aspect,.638) : Math.min(.88*aspect,.444)
+    const baseline=end && !still ? .666 : Math.min(.875,y+1.21*radius+.097)
+    ink.rect.value.set(0,1-2*baseline-.015*(1-amount),width/aspect,width/4)
+    ink.opacity.value=amount*mix
   }}
 }
 
 // Sample the actual typeface. Every point has a destination for each countdown beat.
 function numerals(u) {
-  const ctx=paper(768,240,true),count=4800
+  const ctx=paper(768,240,true),count=7600
   const shapes={}
   ctx.font='bold 228px "Times New Roman",serif'
   ctx.textAlign='center'
@@ -161,18 +161,19 @@ function numerals(u) {
     const data=ctx.getImageData(0,0,768,240).data
     const samples=[]
     for(let i=3;i<data.length;i+=4) if(data[i]>127) samples.push(i>>2)
-    const points=new Float32Array(count*2)
+    // Three.js computes a 3D bounding sphere even for a flat screen-space font.
+    const points=new Float32Array(count*3)
     for(let i=0;i<count;i++) {
       const pixel=samples[Math.floor(((i+.5)*.61803398875%1)*samples.length)]
       const scale=text.length>1 ? 446 : 182
-      points[i*2]=(pixel%768-384)/scale
-      points[i*2+1]=(120-Math.floor(pixel/768))/scale
+      points[i*3]=(pixel%768-384)/scale
+      points[i*3+1]=(120-Math.floor(pixel/768))/scale
     }
     shapes[text]=points
   }
   const geometry=new T.BufferGeometry()
-  const start=new T.Float32BufferAttribute(shapes['2026'],2)
-  const finish=new T.Float32BufferAttribute(shapes['2026'],2)
+  const start=new T.Float32BufferAttribute(shapes['2026'],3)
+  const finish=new T.Float32BufferAttribute(shapes['2026'],3)
   geometry.setAttribute('position',start)
   geometry.setAttribute('finish',finish)
   const ink={...u,beat:{value:0},reveal:{value:0},size:{value:0},center:{value:0}}
@@ -180,22 +181,22 @@ function numerals(u) {
     uniforms:ink,depthWrite:false,depthTest:false,transparent:true,blending:T.AdditiveBlending,
     vertexShader:`
       uniform float seconds,beat,reveal,size,aspect,pixels,center;
-      attribute vec2 finish;
+      attribute vec3 finish;
       varying vec4 light;
       void main(){
         float id=float(gl_VertexID);
         float a=fract(id*.73205);
-        float b=fract(id*.236068);
+        float b=fract(id*.41421356);
         float phase=6.283185*a+seconds*(.87+b);
         float glow=pow(.5+.5*sin(phase*4.),6.);
-        vec2 q=mix(position.xy,finish,beat);
+        vec2 q=mix(position.xy,finish.xy,beat);
         float scatter=(1.-reveal)*.72+beat*(1.-beat)*.65;
         float drift=.002+.038*step(.93,b);
         q+=vec2(sin(phase),cos(phase))*((.2+.8*b)*scatter+drift);
         gl_Position=vec4(2.*size*q.x/aspect,center+2.*size*q.y,0.,1.);
-        gl_PointSize=max(1.25,pixels*size*.0061*(1.+glow+.57*b+6.*step(.985,a)));
+        gl_PointSize=max(1.2,pixels*size*.0056*(1.+glow+.55*b+3.8*step(.993,a)));
         vec3 gold=mix(vec3(1.,.45,.09),vec3(1.,.94,.77),a);
-        light=vec4(gold,reveal*(.68+glow*.8)*(.9-.54*step(.93,b)));
+        light=vec4(gold,reveal*(.62+glow*.69)*(.9-.54*step(.93,b)));
       }`,
     fragmentShader:`
       varying vec4 light;
@@ -246,7 +247,6 @@ export function yearArt(u) {
     face.rect.value.set(0,1-2*y,2.56*radius/aspect,2.56*radius)
     sparks.visible=!still && t>midnight-.86 && t<30.6
     title.update(frame)
-    title.label.material.uniforms.opacity.value*=mix
     numbers.update(frame)
   }}
 }

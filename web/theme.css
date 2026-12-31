@@ -364,7 +364,7 @@ body:has(#recap[open]) :is(header,#dock,#hands) {
   transition: opacity 250ms, transform 280ms;
 }
 #recap::backdrop { background: transparent; animation: none }
-#recap[open] { display: flex; align-items: flex-start; justify-content: space-between; animation: dim 300ms ease-out }
+#recap[open] { display: flex; align-items: flex-start; justify-content: space-between; animation: dim 180ms 180ms ease-out backwards }
 #recap.leaving { opacity: 0; transform: scale(.99) }
 .chapter { margin-top: 6px; text-shadow: 0 2px 6px #000 }
 .chapter strong { display: block; font: 19px "Songti SC","SimSun",serif; letter-spacing: .16em }

@@ -142,6 +142,8 @@ async function boot() {
     drag=null
     playhead=0
     closingAt=undefined
+    ui('timeline').style.transform='scaleX(0)'
+    ui('chapterTitle').textContent=''
     holding(reduced.matches)
     recap.classList.remove('leaving')
     recap.showModal()
