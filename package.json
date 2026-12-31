@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node serve.mjs --open",
+    "online": "node server.mjs",
     "bundle": "node bundle.mjs",
     "build": "node build.mjs",
     "test": "node --test"

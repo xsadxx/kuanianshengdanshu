@@ -44,20 +44,25 @@ export function handPanel(onGesture) {
   const video=ui('preview'),joints=ui('joints'),label=ui('handState'),notice=ui('notice')
   const rescan=ui('rescan'),state=ui('deviceState'),access=ui('cameraAccess')
   const windows=/Windows/i.test(navigator.userAgent)
-  const pairing=windows && (location.hostname==='127.0.0.1' || Boolean(ui('engine')))
+  const local=location.hostname==='127.0.0.1' || Boolean(ui('engine'))
+  const online=!local && location.protocol==='https:'
+  const pairing=online || (windows && local)
   const media=navigator.mediaDevices
   let stop,track,retry,cancelPhone,refresh=0,choice='',wired=false
   const supported=media?.getUserMedia && video.requestVideoFrameCallback
-  let direct=pairing && !ui('engine')
-  ui('scan').hidden=!direct
+  let direct=pairing && !ui('engine') && !online
+  ui('scan').hidden=!(direct || online)
+  ui('local').hidden=!online
   if(direct) ui('wireless').lastChild.textContent='Windows'
-  const title=pairing ? '手机配对' : '隔空手势'
+  if(online) { ui('wireless').hidden=true; ui('usb').hidden=true }
+  const title=pairing && !online ? '手机配对' : '隔空手势'
   ui('pairing').hidden=!pairing
-  panel.classList.toggle('windows',pairing)
+  panel.classList.toggle('windows',pairing && !online)
   function entry(live) {
-    toggle.classList.toggle('phone',pairing && !live)
-    toggle.querySelector('span').textContent=live ? '手势中' : pairing ? title : '手势'
-    toggle.setAttribute('aria-label',live ? '关闭手势' : pairing ? '手机配对与手势控制' : '手势控制')
+    const phone=pairing && !online
+    toggle.classList.toggle('phone',phone && !live)
+    toggle.querySelector('span').textContent=live ? '手势中' : phone ? title : '手势'
+    toggle.setAttribute('aria-label',live ? '关闭手势' : phone ? '手机配对与手势控制' : '手势控制')
     toggle.title=toggle.getAttribute('aria-label')+' (G)'
   }
   entry(false)
@@ -65,7 +70,7 @@ export function handPanel(onGesture) {
     ui('phoneCode').hidden=true
     ui('phoneCode').removeAttribute('src')
     ui('phoneAddress').textContent=''
-    ui('phoneStatus').textContent='无需账号，手机直接连接电脑'
+    ui('phoneStatus').textContent=online ? '无需登录，手机扫码即可传输画面' : '无需账号，手机直接连接电脑'
     start.querySelector('span').textContent='生成二维码'
     start.disabled=false
   }
@@ -149,7 +154,7 @@ export function handPanel(onGesture) {
     wired=method==='usb'
     choice=''
     panel.classList.toggle('direct',direct)
-    for(const id of ['scan','wireless','usb']) ui(id).setAttribute('aria-pressed',String(method===id))
+    for(const id of ['scan','local','wireless','usb']) ui(id).setAttribute('aria-pressed',String(method===id))
     ui('scanSteps').hidden=!direct
     ui('wifiSteps').hidden=method!=='wireless'
     ui('usbSteps').hidden=!wired
@@ -185,7 +190,7 @@ export function handPanel(onGesture) {
     panel.inert=false
     toggle.setAttribute('aria-expanded','true')
     ui('cameraSource').hidden=!supported
-    route(direct ? 'scan' : wired ? 'usb' : 'wireless')
+    route(direct ? 'scan' : wired ? 'usb' : online ? 'local' : 'wireless')
     media?.addEventListener('devicechange',refreshDevices)
     window.addEventListener('focus',refreshDevices)
   }
@@ -266,7 +271,7 @@ export function handPanel(onGesture) {
   toggle.onclick=()=>panel.inert ? open() : close()
   ui('endHands').onclick=close
   ui('instructions').onclick=()=>details(!panel.classList.contains('details'))
-  for(const id of ['scan','wireless','usb']) {
+  for(const id of ['scan','local','wireless','usb']) {
     ui(id).onclick=()=>{if(ui(id).getAttribute('aria-pressed')!=='true') route(id)}
   }
   ui('changeCamera').onclick=()=>{

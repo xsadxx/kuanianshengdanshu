@@ -61,10 +61,12 @@
     const video=document.querySelector('video'),button=document.querySelector('button'),statusLine=document.querySelector('p')
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false})
     const invite=location.hash.slice(1)
-    history.replaceState(null,'','/')
+    const online=location.pathname.startsWith('/pair/')
+    const base=online?'/pair/':'/'
+    history.replaceState(null,'',online?'/pair/phone':'/')
     let session,stream,closed=false
     async function send(path,key,body) {
-      const res=await fetch('/'+path,{method:'POST',headers:{'X-Pair':key},body,signal:AbortSignal.timeout(8000)})
+      const res=await fetch(base+path,{method:'POST',headers:{'X-Pair':key},body,signal:AbortSignal.timeout(10000)})
       if(!res.ok) throw Error('配对已失效，请在电脑上刷新二维码')
       return res
     }
@@ -74,7 +76,7 @@
       if(stream) stream.getTracks().forEach(track=>track.stop())
       video.srcObject=null
       document.body.classList.remove('live')
-      if(session) fetch('/stop',{method:'POST',headers:{'X-Pair':session},keepalive:true}).catch(()=>{})
+      if(session) fetch(base+'stop',{method:'POST',headers:{'X-Pair':session},keepalive:true}).catch(()=>{})
       button.disabled=true
       button.textContent='连接已结束'
       statusLine.textContent=message
@@ -86,7 +88,7 @@
         button.disabled=false
         return
       }
-      end(error.name==='Error' ? error.message : '无法继续发送画面，请检查相机和 Wi-Fi 后重新扫码')
+      end(error.name==='Error' ? error.message : '无法继续发送画面，请检查相机和网络后重新扫码')
     }
     async function frame() {
       if(closed) return

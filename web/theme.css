@@ -195,6 +195,8 @@ header nav { position: relative; transition: opacity 190ms, transform 230ms }
 .routes:has(#scan:not([hidden])):has(#usb[aria-pressed=true])::before { transform: translateX(200%) }
 .routes:has(#scan:not([hidden])) button { gap: 4px; font-size: 12px }
 .routes:has(#scan:not([hidden])) svg { width: 15px }
+.routes:has(#local:not([hidden]))::before { width: calc(50% - 3px) }
+.routes:has(#local:not([hidden])):has(#local[aria-pressed=true])::before { transform: translateX(100%) }
 #hands.direct #cameraSource { display: none }
 #scanSteps { text-align: center; animation: arrive 200ms ease-out }
 #phoneCode:not([hidden]) { display: block; width: min(222px,100%,37dvh); margin: 15px auto 12px; border-radius: 12px; animation: arrive 200ms ease-out }

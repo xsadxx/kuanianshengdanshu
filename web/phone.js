@@ -11,8 +11,9 @@ export function phoneCamera(show,connect,failed) {
     }
   }
   async function receive() {
-    const opening=await fetch('/pair/open',{method:'POST',headers:{'X-Pair':'open'}})
-    if(!opening.ok) throw Error(opening.status===503 ? '请先连接 Wi-Fi 或手机热点，再刷新二维码' : '请重新启动本地圣诞树，再生成二维码')
+    const share=new URLSearchParams(location.search).get('sharecode')
+    const opening=await fetch('/pair/open'+(share?'?sharecode='+encodeURIComponent(share):''),{method:'POST',headers:{'X-Pair':'open'}})
+    if(!opening.ok) throw Error(opening.status===503 ? '无法生成配对码，请稍后刷新重试' : '配对服务暂时不可用，请稍后刷新重试')
     const data=await opening.json()
     owner=data.owner
     if(abort.signal.aborted) return close()
@@ -46,7 +47,7 @@ export function phoneCamera(show,connect,failed) {
   receive().catch(error=>{
     if(abort.signal.aborted) return
     close()
-    failed(error.name==='Error' ? error.message : '未能接收手机画面，请检查热点并重新扫码')
+    failed(error.name==='Error' ? error.message : '未能接收手机画面，请检查网络并重新扫码')
   })
   return close
 }
