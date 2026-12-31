@@ -23,7 +23,7 @@ const engine=`async function bytes(encoded) {
   .replace("modelAssetPath:'hand_landmarker.task'",`modelAssetBuffer:await bytes('${packed('web/hand_landmarker.task')}')`)
 if (/FilesetResolver|modelAssetPath|\.\/vision\//.test(engine)) throw Error('Unbundled tracker resource')
 
-const files={
+export const files={
   'aurora/three.core.min.js':'node_modules/three/build/three.core.min.js',
   'three':'node_modules/three/build/three.module.min.js',
   'three/addons/environments/RoomEnvironment.js':'node_modules/three/examples/jsm/environments/RoomEnvironment.js',
@@ -63,7 +63,7 @@ const html=read('web/index.html')
   .replace('<body class="intro">','<body class="intro">\n  <img id="atlas" hidden alt="" src="'+uri('image/png','web/winter.png')+'">')
   .replace('</body>',()=>'<script type="text/plain" id="engine">'+engine+'</script>\n</body>')
 if (/\b(?:src|href)="(?!data:|ms-settings:)/.test(html)) throw Error('Unbundled dependency')
-const credits=['THIRD-PARTY.md','web/Pinyon-OFL.txt','node_modules/three/LICENSE',vision+'LICENSE',vision+'NOTICE']
+export const credits=['THIRD-PARTY.md','web/Pinyon-OFL.txt','node_modules/three/LICENSE',vision+'LICENSE',vision+'NOTICE']
   .map(read).join('\n\n').replace(/<\/script/gi,'<\\/script')
 const output=html.replace('</body>',()=>'<script type="text/plain" id="licenses">'+credits+'</script>\n</body>')
 mkdirSync('outputs',{recursive:true})

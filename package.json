@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node serve.mjs --open",
     "bundle": "node bundle.mjs",
+    "build": "node build.mjs",
     "test": "node --test"
   },
   "dependencies": {

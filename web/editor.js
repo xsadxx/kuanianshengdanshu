@@ -185,7 +185,7 @@ export async function personalize(stage,page,reduced,beforeOpen,redraw) {
   ui('export').onclick=()=>run('正在生成离线网页',async()=>{
     await page.download(draft)
     report('已请求下载，打开下载的 HTML 即可离线查看')
-  },'导出失败，请检查本地启动程序和单文件版是否完整')
+  },'导出失败，请检查网页是否能加载离线模板后重试')
   ui('save').onclick=()=>run('正在保存',async()=>{
     await memories(page.key,draft)
     saved=draft

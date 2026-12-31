@@ -6,9 +6,9 @@ import { phoneCamera } from './phone.js'
 const ui=id=>document.getElementById(id)
 const errors={
   NotAllowedError:'相机权限未开启。请在浏览器地址栏允许此页使用相机，再重试。',
-  NotFoundError:'相机不可用或已断开。请确认手机相机已开启，再重新检测。',
-  NotReadableError:'相机正被占用或手机暂停了画面。请关闭其他相机应用，再重新开启。',
-  TimeoutError:'未收到可识别的画面。请在手机上允许使用相机，确认画面没有暂停后重试。',
+  NotFoundError:'相机不可用或已断开。请确认相机已连接，再重新检测。',
+  NotReadableError:'相机正被占用或已暂停。请关闭其他相机应用，再重新开启。',
+  TimeoutError:'未收到可识别的画面。请确认已允许使用相机，画面没有暂停后重试。',
   OverconstrainedError:'所选摄像头不可用，请重新选择。'
 }
 const names={lost:'请抬手',small:'靠近镜头',rest:'等待手势',pair:'双手入镜',point:'指向照片',
@@ -44,19 +44,20 @@ export function handPanel(onGesture) {
   const video=ui('preview'),joints=ui('joints'),label=ui('handState'),notice=ui('notice')
   const rescan=ui('rescan'),state=ui('deviceState'),access=ui('cameraAccess')
   const windows=/Windows/i.test(navigator.userAgent)
+  const pairing=windows && (location.hostname==='127.0.0.1' || Boolean(ui('engine')))
   const media=navigator.mediaDevices
   let stop,track,retry,cancelPhone,refresh=0,choice='',wired=false
   const supported=media?.getUserMedia && video.requestVideoFrameCallback
-  let direct=windows && location.hostname==='127.0.0.1' && !ui('engine')
+  let direct=pairing && !ui('engine')
   ui('scan').hidden=!direct
   if(direct) ui('wireless').lastChild.textContent='Windows'
-  const title=windows ? '手机配对' : '隔空手势'
-  ui('pairing').hidden=!windows
-  panel.classList.toggle('windows',windows)
+  const title=pairing ? '手机配对' : '隔空手势'
+  ui('pairing').hidden=!pairing
+  panel.classList.toggle('windows',pairing)
   function entry(live) {
-    toggle.classList.toggle('phone',windows && !live)
-    toggle.querySelector('span').textContent=live ? '手势中' : windows ? title : '手势'
-    toggle.setAttribute('aria-label',live ? '关闭手势' : windows ? '手机配对与手势控制' : '手势控制')
+    toggle.classList.toggle('phone',pairing && !live)
+    toggle.querySelector('span').textContent=live ? '手势中' : pairing ? title : '手势'
+    toggle.setAttribute('aria-label',live ? '关闭手势' : pairing ? '手机配对与手势控制' : '手势控制')
     toggle.title=toggle.getAttribute('aria-label')+' (G)'
   }
   entry(false)
@@ -153,7 +154,7 @@ export function handPanel(onGesture) {
     ui('wifiSteps').hidden=method!=='wireless'
     ui('usbSteps').hidden=!wired
     disconnect()
-    if(!direct && !supported) notice.textContent='当前浏览器无法调用摄像头，请用新版 Edge 或 Chrome 打开本地网页。'
+    if(!direct && !supported) notice.textContent='当前浏览器无法调用摄像头，请用新版 Edge、Chrome 或 Safari 打开网页。'
     refreshDevices()
   }
   function displayCode() {
@@ -198,7 +199,7 @@ export function handPanel(onGesture) {
     start.classList.add('active')
     label.textContent='等待相机授权'
     start.querySelector('span').textContent='取消连接'
-    notice.textContent='请在浏览器中允许使用摄像头。连接手机时，请留意手机上的确认提示。'
+    notice.textContent=pairing ? '请在浏览器中允许使用摄像头。连接手机时，请留意手机上的确认提示。' : '请在浏览器中允许使用摄像头。'
     stop=capture(video,target.id,{
       connected(input) {
         track=input
@@ -207,7 +208,7 @@ export function handPanel(onGesture) {
         if(input.label) target.name=input.label
         refreshDevices()
         label.textContent='等待相机画面'
-        notice.textContent='正在载入本地手势模型。请保持手机相机开启。'
+        notice.textContent='正在载入手势模型，请保持相机开启。'
       },
       ready() {
         retry=undefined
@@ -253,12 +254,12 @@ export function handPanel(onGesture) {
         if(ended) return
         if(missing) {
           target.missing=true
-          notice.textContent='无法打开原相机。请确认手机相机已开启，或点“更换相机”重新选择。'
+          notice.textContent='无法打开原相机。请确认相机已开启，或点“更换相机”重新选择。'
           return
         }
         access.hidden=!windows || error.name!=='NotAllowedError'
         if(!Object.hasOwn(errors,error.name)) console.error(error)
-        notice.textContent=Object.hasOwn(errors,error.name) ? errors[error.name] : '手势识别未能启动，请使用本地启动程序和新版 Edge 重试。'
+        notice.textContent=Object.hasOwn(errors,error.name) ? errors[error.name] : '手势识别未能启动，请刷新网页或换用新版浏览器重试。'
       }
     },source)
   }
