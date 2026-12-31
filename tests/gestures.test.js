@@ -7,7 +7,7 @@ function hand(kind,x=.5,aspect=1,scale=.2) {
   points[4]=kind==='fist' ? [-.34,-.89] : [-.95,-.77]
   for(const [n,tip] of [8,12,16,20].entries()) {
     const side=(n-1.5)*.31
-    const open=kind==='palm' || kind==='pinch' || (kind==='point' && n===0)
+    const open=kind==='palm' || kind==='pinch' || (kind==='point' && n===0) || (kind==='victory' && n<2)
     points[tip-3]=[side,-1]
     points[tip-2]=[side,-1.32]
     points[tip-1]=[side,open ? -1.58 : -1.21]
@@ -16,6 +16,10 @@ function hand(kind,x=.5,aspect=1,scale=.2) {
   if(kind==='pinch') {
     points[4]=[-.68,-1.42]
     points[8]=[-.76,-1.48]
+  }
+  if(kind==='victory') {
+    points[8]=[-.58,-1.85]
+    points[12]=[-.04,-1.93]
   }
   const world=points.map(([x,y])=>({x,y,z:0}))
   const image=world.map(p=>({x:x+p.x*scale/aspect,y:.66+p.y*scale}))
@@ -39,7 +43,7 @@ function checkHold(data,kind) {
 }
 
 test('stable commands fire once across frame rates and transient poses do not fire',()=>{
-  for(const kind of ['fist','palm','pinch']) {
+  for(const kind of ['fist','palm','pinch','victory']) {
     const data=hand(kind)
     checkHold(data,kind)
     const read=gestures()
@@ -51,7 +55,7 @@ test('stable commands fire once across frame rates and transient poses do not fi
 })
 
 test('finger extension and pinch use hand scale, not camera pixels or handedness',()=>{
-  for(const kind of ['palm','pinch','fist','point']) {
+  for(const kind of ['palm','pinch','fist','point','victory']) {
     for(const aspect of [16/9,1,9/16]) for(const size of [.08,.19]) {
       const h=hand(kind,.5,aspect,size)
       assert.equal(pose(h,aspect).kind,kind)
@@ -61,6 +65,20 @@ test('finger extension and pinch use hand scale, not camera pixels or handedness
   }
   assert.equal(pose(hand('palm',.5,1,.03),1).kind,'small')
   assert.equal(pose(empty,1).kind,'lost')
+})
+
+test('the wreath requires a spread V and releases back to a fist without a photo action',()=>{
+  const together=hand('victory')
+  together.landmarks[0][12].x=together.landmarks[0][8].x+.016
+  assert.equal(pose(together,1).kind,'rest')
+  const read=gestures()
+  const actions=[]
+  for(const [i,kind] of ['victory','victory','victory','victory','fist','fist','fist'].entries()) {
+    const frame=read({...hand(kind),time:50*i},1)
+    assert.equal(frame.tip,undefined)
+    if(frame.action) actions.push(frame.action)
+  }
+  assert.deepEqual(actions,['victory','fist'])
 })
 
 test('a heart needs both index tips above both thumbs and separate wrists',()=>{

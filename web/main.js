@@ -11,6 +11,7 @@ const ui=id=>document.getElementById(id)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const viewer=ui('viewer')
 const modes=Array.from(ui('dock').children)
+const shapes={fist:0,victory:2,heart:3}
 
 async function boot() {
   const page=edition()
@@ -230,16 +231,16 @@ async function boot() {
   }
   const closeHands=handPanel(({tip,action,dx,swipe})=>{
     if(recap.open || drag || elapsed<finale || viewer.classList.contains('closing')) return
-    const shape=action==='heart' ? 3 : action==='fist' ? 0 : -1
+    const shape=shapes[action]
     if(viewer.open) {
-      if(shape>=0) {
+      if(shape!==undefined) {
         viewer.addEventListener('close',()=>setMode(shape),{once:true})
         ui('close').click()
       } else if(action==='pinch') ui('zoom').click()
       else if(swipe) ui(swipe>0 ? 'right':'left').click()
       return
     }
-    if(shape>=0 || action==='palm') {
+    if(shape!==undefined || action==='palm') {
       const next=action==='palm' ? 1 : shape
       if(next!==mode) setMode(next)
     }

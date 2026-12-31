@@ -29,12 +29,15 @@ export function pose({landmarks,worldLandmarks},aspect,pinched=false) {
   if(gap(4,8)<(pinched ? .43 : .3) && gap(8,5)>.38) return {kind:'pinch',tip}
   if(fingers.every(n=>n>1.12) && gap(4,17)>.78 && gap(4,8)>.59 && gap(5,17)>.38)
     return {kind:'palm',x}
+  if(fingers[0]>1.14 && fingers[1]>1.14 && fingers[2]<1.08 && fingers[3]<1.08 &&
+    gap(8,0)>1.18 && gap(12,0)>1.18 && gap(8,12)>.34 && gap(8,12)>gap(6,10)+.04)
+    return {kind:'victory'}
   if(fingers[0]>1.14 && fingers.slice(1).every(n=>n<1.08) && gap(8,0)>1.18)
     return {kind:'point',tip}
   return {kind:'rest'}
 }
 
-const commands=new Set(['fist','palm','pinch','heart'])
+const commands=new Set(['fist','palm','pinch','victory','heart'])
 
 // Require a steady pose, not a particular frame rate. Ignore a brief tracking
 // dropout, but never interpret a newly acquired hand as a large swipe.

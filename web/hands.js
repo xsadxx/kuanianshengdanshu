@@ -12,7 +12,7 @@ const errors={
   OverconstrainedError:'所选摄像头不可用，请重新选择。'
 }
 const names={lost:'请抬手',small:'靠近镜头',rest:'等待手势',pair:'双手入镜',point:'指向照片',
-  fist:'握拳',palm:'张掌',pinch:'捏合',heart:'双手比心'}
+  fist:'握拳',palm:'张掌',pinch:'捏合',victory:'单手比 V',heart:'双手比心'}
 
 function trace(canvas,hands,aspect) {
   if(canvas.width!==360 || canvas.height!==Math.round(360/aspect)) {
