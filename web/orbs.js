@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { heartOutline, tau } from './flight.js'
 import { monthPose } from './year.js'
+import { makeAtlas } from './photos.js'
 
 // Tree height, bearing, photo tile and orbital slot. The four inner
 // prints move independently of the eight prints on the outer path.
@@ -46,20 +47,23 @@ function orbit(cards,aspect,turn,t,space) {
 function lens(atlas,tile,time) {
   return new T.ShaderMaterial({
     uniforms:{atlas:{value:atlas},offset:{value:new T.Vector2(tile%4,2-Math.floor(tile/4))},
+      paperScale:{value:new T.Vector2(1,1)},whole:{value:0},sheet:{value:atlas},
       time,diameter:{value:0},light:{value:0},print:{value:0},roll:{value:0},shine:{value:0}},
     transparent:true,depthWrite:false,depthTest:false,
     vertexShader:`
       uniform float diameter,roll;
+      uniform vec2 paperScale;
       varying vec2 p;
       void main(){
         p=uv*4.0-2.;
         vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);
         float c=cos(roll),s=sin(roll);
-        mv.xy+=diameter*mat2(c,s,-s,c)*position.xy*2.;
+        mv.xy+=diameter*mat2(c,s,-s,c)*(position.xy*paperScale)*2.;
         gl_Position=projectionMatrix*mv;
       }`,
     fragmentShader:`
-      uniform sampler2D atlas;
+      uniform sampler2D atlas,sheet;
+      uniform float whole;
       uniform vec2 offset;
       uniform float time,light,print,shine;
       varying vec2 p;
@@ -79,6 +83,10 @@ function lens(atlas,tile,time) {
         vec2 paper=(p-vec2(0.,.094))/vec2(1.81,1.61);
         uv=mix(uv,paper+.5,print);
         vec3 image=texture2D(atlas,(offset+clamp(uv,.006,.994))/vec2(4.,3.)).rgb;
+        if(whole>0.){
+          vec2 full=(offset+clamp(paper+.5,.001,.999))/vec2(4.,3.);
+          image=mix(image,texture2D(sheet,full).rgb,whole);
+        }
         vec3 glass=image*(1.0-.36*smoothstep(.68,.95,r));
         glass+=vec3(1.,.95,.83)*(.31*exp(-abs(r-.846)*48.)+spec*exp(-abs(r-.73)*9.));
         glass+=vec3(.4,.61,.83)*.35*smoothstep(.09,.98,p.y);
@@ -123,6 +131,27 @@ export function photoOrbs(world,atlas,uniforms) {
   })
   const cloud=new T.Vector3(), via=new T.Vector3(), garland=new T.Vector3(), love=new T.Vector3()
   const focus={highlight:-1,emphasis:0,hidden:-1}
+  let sheet
+  async function prepare(pictures) {
+    if(!pictures.some(Boolean)) return
+    sheet=new T.CanvasTexture(await makeAtlas(atlas.image,pictures,true))
+    for(const ball of balls) {
+      const photo=pictures[ball.tile]
+      if(!photo) continue
+      // The image opening on a square print measures 1.81 by 1.61 units.
+      ball.ratio=(photo.width/photo.height)*(1.61/1.81)
+      ball.mesh.material.uniforms.sheet.value=sheet
+    }
+  }
+  function release() {
+    if(!sheet) return
+    for(const ball of balls) {
+      ball.ratio=undefined
+      ball.mesh.material.uniforms.sheet.value=atlas
+    }
+    sheet.dispose()
+    sheet=undefined
+  }
   function arrange(camera,frame,orbitTime=uniforms.time.value,year) {
     const {highlight,emphasis,hidden}=focus
     const {turn,angle,shape,warmth}=uniforms
@@ -173,6 +202,8 @@ export function photoOrbs(world,atlas,uniforms) {
       }
       const ink=mesh.material.uniforms
       ink.shine.value=tile===highlight ? emphasis : 0
+      ink.whole.value=0
+      ink.paperScale.value.set(1,1)
       ink.light.value=reveal*(1.0-w.x*.93*(1.0-near))
       if(year) {
         const card=monthPose(year,tile)
@@ -188,6 +219,14 @@ export function photoOrbs(world,atlas,uniforms) {
         ball.roll=T.MathUtils.lerp(ball.roll,card.roll,year.mix)
         ink.light.value=T.MathUtils.lerp(ink.light.value,card.light,year.mix)
         ink.shine.value=card.shine
+        if(ball.ratio && card.lift>0) {
+          const zoom=year.mix*T.MathUtils.smoothstep(card.lift,.26,.96)
+          const ratio=ball.ratio
+          const size=1+.25*(1-Math.min(ratio,1/ratio))
+          ink.whole.value=zoom
+          ink.paperScale.value.set(T.MathUtils.lerp(1,size*Math.min(ratio,1),zoom),
+            T.MathUtils.lerp(1,size*Math.min(1/ratio,1),zoom))
+        }
       }
       ink.roll.value=ball.roll
       ink.print.value=T.MathUtils.smoothstep(amount,.16,.93)
@@ -217,5 +256,5 @@ export function photoOrbs(world,atlas,uniforms) {
     }
     return id
   }
-  return {arrange,hit,balls,focus}
+  return {arrange,hit,balls,focus,prepare,release}
 }

@@ -18,7 +18,7 @@ async function boot() {
   const stage=await createStage(canvas)
   let dirty=true
   const redraw=()=>{dirty=true}
-  await personalize(stage,page,reduced,()=>{
+  const report=await personalize(stage,page,reduced,()=>{
     if(!ui('hands').inert) closeHands()
     releaseHand()
     aim(-1)
@@ -128,14 +128,14 @@ async function boot() {
     ui('full').setAttribute('aria-label',full ? '退出全屏':'全屏')
   }
   const recap=ui('recap'),hold=ui('hold')
-  let playhead=0,held=false,closingAt
+  let playhead=0,held=false,closingAt,preparing=false
   function holding(value) {
     held=value
     hold.classList.toggle('active',value)
     hold.setAttribute('aria-label',value ? '继续回顾':'暂停回顾')
     redraw()
   }
-  ui('annual').onclick=()=>{
+  ui('annual').onclick=async()=>{
     menu(false)
     releaseHand()
     aim(-1)
@@ -147,6 +147,16 @@ async function boot() {
     holding(reduced.matches)
     recap.classList.remove('leaving')
     recap.showModal()
+    preparing=true
+    try {
+      await stage.photos.prepare(stage.photos.pictures)
+    } catch(error) {
+      console.error(error)
+      report('无法载入年度照片，请在定制面板中检查图片')
+      leave()
+    } finally {
+      preparing=false
+    }
     resume()
   }
   hold.onclick=()=>holding(!held)
@@ -307,6 +317,7 @@ async function boot() {
     last=now
     if(document.hidden || contextLost) return
     if(recap.open) {
+      if(preparing) return
       if(closingAt!==undefined) closingAt=reduced.matches ? 1 : closingAt+dt/.35
       else if(!held) {
         playhead+=dt
@@ -324,6 +335,7 @@ async function boot() {
         dirty=false
         return
       }
+      stage.photos.release()
       recap.close()
       if(compact.matches) more.focus()
       dirty=true

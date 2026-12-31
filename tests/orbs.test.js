@@ -43,6 +43,40 @@ test('each shape can fly into the clock and recover every original photo on exit
   }
 })
 
+test('personal prints show the full photo and release the extra texture on return',async t=>{
+  const draws=[]
+  const context={drawImage(...args){draws.push(args.slice(1))}}
+  globalThis.document={createElement:()=>({getContext:()=>context})}
+  globalThis.Image=class { async decode(){} }
+  t.after(()=>{delete globalThis.document;delete globalThis.Image})
+  const {prepare,release,draw,balls}=view(390,844)
+  const album=Array(12).fill(null)
+  album[0]={width:900,height:1600,src:'portrait'}
+  album[1]={width:1600,height:900,src:'landscape'}
+  const print=tile=>balls.find(b=>b.tile===tile).mesh.material.uniforms
+  const original=print(0).atlas.value
+  await prepare(album)
+  assert.deepEqual(draws.slice(1).map(c=>c.slice(0,4)),[[0,0,900,1600],[0,0,1600,900]])
+  for(const tile of [0,1]) {
+    draw(12,yearFrame(2.22+1.45*tile,390/844))
+    const ink=print(tile),scale=ink.paperScale.value
+    assert.equal(ink.whole.value,1)
+    assert.ok(Math.abs(scale.x/scale.y*1.81/1.61-album[tile].width/album[tile].height)<1e-6)
+    assert.equal(print(1-tile).whole.value,0)
+  }
+  let disposed=false
+  print(0).sheet.value.addEventListener('dispose',()=>{disposed=true})
+  release()
+  draw(12)
+  assert.equal(disposed,true)
+  for(const b of balls) {
+    const ink=print(b.tile)
+    assert.equal(ink.whole.value,0)
+    assert.equal(ink.sheet.value,original)
+    assert.deepEqual(ink.paperScale.value.toArray(),[1,1])
+  }
+})
+
 test('turning the cloud moves every photo in depth and a full turn restores its position', () => {
   const {u,balls,draw}=view(1440,900)
   draw()

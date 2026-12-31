@@ -214,4 +214,5 @@ export async function personalize(stage,page,reduced,beforeOpen,redraw) {
     panel.showModal()
     panel.querySelector('.edit-body').scrollTop=0
   }
+  return report
 }

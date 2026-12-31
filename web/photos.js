@@ -43,13 +43,13 @@ export function position(tile) {
   return (tile%4)*100/3+'% '+Math.floor(tile/4)*50+'%'
 }
 
-export async function makeAtlas(original,photos) {
+export async function makeAtlas(original,photos,whole=false) {
   if(!photos.some(Boolean)) return original
   const canvas=document.createElement('canvas')
-  canvas.width=original.width
-  canvas.height=original.height
+  canvas.width=whole ? 2048 : original.width
+  canvas.height=whole ? 1536 : original.height
   const ctx=canvas.getContext('2d')
-  ctx.drawImage(original,0,0)
+  ctx.drawImage(original,0,0,canvas.width,canvas.height)
   ctx.imageSmoothingQuality='high'
   const w=canvas.width/4,h=canvas.height/3
   for(const [index,photo] of photos.entries()) {
@@ -58,7 +58,8 @@ export async function makeAtlas(original,photos) {
     image.src=photo.src
     await image.decode()
     const row=Math.floor(index/4),y=Math.round(row*h)
-    ctx.drawImage(image,...tileCrop(photo.width,photo.height,w/h),index%4*w,y,w,Math.round((row+1)*h)-y)
+    const source=whole ? [0,0,photo.width,photo.height] : tileCrop(photo.width,photo.height,w/h)
+    ctx.drawImage(image,...source,index%4*w,y,w,Math.round((row+1)*h)-y)
   }
   return canvas
 }
